@@ -1,0 +1,97 @@
+{
+  "datasetVersion": "2026.27.1",
+  "utility": {
+    "code": "TGSPDCL",
+    "name": "Southern Power Distribution Company of Telangana Limited",
+    "region": "India / Telangana / Hyderabad",
+    "currency": "INR",
+    "category": "LT-I: Domestic",
+    "regulator": "Telangana Electricity Regulatory Commission (TGERC)"
+  },
+  "effectiveFrom": "2026-04-01",
+  "effectiveTo": "2027-03-31",
+  "financialYear": "2026-27",
+  "verifiedAt": "2026-12-06T15:08:00.000Z",
+  "sourceMetadata": {
+    "primaryScheduleUrl": "https://www.tgerc.telangana.gov.in/file_upload/uploads/Tariff%20Orders/Tariff%20Schedule/Tariff%20Schedule%202026-27.pdf",
+    "tgercScheduleIndexUrl": "https://www.tgerc.telangana.gov.in/tariffschdule.php",
+    "tgercOrdersIndexUrl": "https://www.tgerc.telangana.gov.in/currentyearorders.php",
+    "tgspdclScheduleApiUrl": "https://tgsouthernpower.org/api/tariff/schedules",
+    "tgspdclSchedulePdfUrl": "https://tgsouthernpower.org/api/tariff/schedules/69/document",
+    "tgspdclLegacyPdfNote": "Legacy URL https://tgsouthernpower.org/resources/PDF/Tariffs/69tarifffile.pdf returns LOGIN_REQUIRED on the updated TGSPDCL portal; superseded by ukTariff=69 via /api/tariff/schedules/69/document and TGERC Tariff Schedule 2026-27.pdf.",
+    "orderReference": "TGERC Retail Supply Tariff Order FY 2026-27 (O.P. No. 79 of 2025 & O.P. No. 80 of 2025)",
+    "subsidyOrderReference": "TGERC O.P. No. 6 of 2024 (Gruha Jyothi Scheme, dated 16.03.2024)",
+    "trueUpOrderReference": "TGERC Order dated 05.10.2026 in O.P. Nos. 58 & 59 of 2025 (FY 2022-23 & FY 2023-24 True-Up Recovery commencing Nov 2026 CC bills)"
+  },
+  "methodology": {
+    "pricingModel": "telangana_tier_repricing_telescopic",
+    "description": "Total monthly/cycle consumption selects the sub-category tier (LT-I(A) <= 100, LT-I(B)(i) 101-200, LT-I(B)(ii) > 200). Crossing 100 or 200 units re-prices ALL prior units in the cycle under the newly entered tier's telescopic slabs.",
+    "todApplicableToDomestic": false,
+    "minimumChargeInr": 0
+  },
+  "tiers": [
+    {
+      "id": "LT-I(A)",
+      "label": "LT-I (A): Up to 100 units/month",
+      "minUnitsExclusive": -1,
+      "maxUnitsInclusive": 100,
+      "fixedChargePerKw": 10,
+      "slabs": [
+        { "from": 0, "to": 50, "ratePerUnit": 1.95, "label": "0 - 50 units" },
+        { "from": 50, "to": 100, "ratePerUnit": 3.10, "label": "51 - 100 units" }
+      ]
+    },
+    {
+      "id": "LT-I(B)(i)",
+      "label": "LT-I (B) (i): Above 100 & up to 200 units/month",
+      "minUnitsExclusive": 100,
+      "maxUnitsInclusive": 200,
+      "fixedChargePerKw": 10,
+      "slabs": [
+        { "from": 0, "to": 100, "ratePerUnit": 3.40, "label": "0 - 100 units" },
+        { "from": 100, "to": 200, "ratePerUnit": 4.80, "label": "101 - 200 units" }
+      ]
+    },
+    {
+      "id": "LT-I(B)(ii)",
+      "label": "LT-I (B) (ii): Above 200 units/month",
+      "minUnitsExclusive": 200,
+      "maxUnitsInclusive": null,
+      "fixedChargePerKw": 10,
+      "highUsageFixedChargeThresholdUnits": 800,
+      "highUsageFixedChargePerKw": 50,
+      "slabs": [
+        { "from": 0, "to": 200, "ratePerUnit": 5.10, "label": "0 - 200 units" },
+        { "from": 200, "to": 300, "ratePerUnit": 7.70, "label": "201 - 300 units" },
+        { "from": 300, "to": 400, "ratePerUnit": 9.00, "label": "301 - 400 units" },
+        { "from": 400, "to": 800, "ratePerUnit": 9.50, "label": "401 - 800 units" },
+        { "from": 800, "to": null, "ratePerUnit": 10.00, "label": "Above 800 units" }
+      ]
+    }
+  ],
+  "customerChargeBrackets": [
+    { "from": 0, "to": 50, "chargeInr": 40, "label": "0 - 50 units" },
+    { "from": 50, "to": 100, "chargeInr": 70, "label": "51 - 100 units" },
+    { "from": 100, "to": 200, "chargeInr": 90, "label": "101 - 200 units" },
+    { "from": 200, "to": 300, "chargeInr": 100, "label": "201 - 300 units" },
+    { "from": 300, "to": 400, "chargeInr": 120, "label": "301 - 400 units" },
+    { "from": 400, "to": 800, "chargeInr": 140, "label": "401 - 800 units" },
+    { "from": 800, "to": null, "chargeInr": 160, "label": "Above 800 units" }
+  ],
+  "statutoryCharges": {
+    "electricityDutyPerUnit": 0.06,
+    "electricityDutyBasis": "Telangana State Electricity Duty Act, 1939 (Section 3(1) as amended): 6 paise (INR 0.06) per kWh consumed",
+    "defaultFsaPerUnit": 0.00,
+    "greenTariffPerUnit": 0.66,
+    "trueUpRateMonth1PerUnit": 0.30,
+    "trueUpRateSubsequentPerUnit": 0.50
+  },
+  "subsidies": {
+    "gruhaJyothi": {
+      "name": "Gruha Jyothi Scheme (Zero Bill)",
+      "maxEligibleUnits": 200,
+      "eligibleByDefault": false,
+      "eligibilityNote": "Applies ONLY when household eligibility is confirmed (White Ration / Food Security Card + Aadhaar + Praja Palana approved single LT-I domestic connection) and monthly consumption does not exceed 200 units."
+    }
+  }
+}

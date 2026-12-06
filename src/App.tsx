@@ -1,0 +1,278 @@
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { ApplianceGrid } from './components/ApplianceGrid';
+import { BillingSummaryBar, type DrawerTab } from './components/BillingSummaryBar';
+import { ConfirmationDialog } from './components/ConfirmationDialog';
+import { HeaderBar } from './components/HeaderBar';
+import { MeterDisplays } from './components/MeterDisplays';
+import { SettingsDialog } from './components/SettingsDialog';
+import { VisualDemoPage } from './components/VisualDemoPage';
+import { BillingArchiveTab } from './components/panels/BillingArchiveTab';
+import { BudgetsTab } from './components/panels/BudgetsTab';
+import { ExpandableDrawer } from './components/panels/ExpandableDrawer';
+import { IotReadinessTab } from './components/panels/IotReadinessTab';
+import { ReportsTab } from './components/panels/ReportsTab';
+import { TariffTab } from './components/panels/TariffTab';
+import { useMeterSimulation } from './store/useMeterSimulation';
+
+const AnalyticsTab = lazy(() =>
+  import('./components/panels/AnalyticsTab').then((m) => ({ default: m.AnalyticsTab }))
+);
+
+type PageView = 'visual_demo' | 'dashboard';
+
+function getInitialView(): PageView {
+  if (typeof window !== 'undefined' && window.location.hash === '#dashboard') {
+    return 'dashboard';
+  }
+  return 'visual_demo';
+}
+
+export function App() {
+  const meter = useMeterSimulation();
+  const [pageView, setPageView] = useState<PageView>(getInitialView);
+  const [activeDrawer, setActiveDrawer] = useState<DrawerTab | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const onHash = () => {
+      setPageView(window.location.hash === '#dashboard' ? 'dashboard' : 'visual_demo');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const switchView = (next: PageView) => {
+    setPageView(next);
+    if (typeof window !== 'undefined') {
+      window.location.hash = next === 'dashboard' ? '#dashboard' : '#demo';
+    }
+  };
+
+  const handleDrawerToggle = (tab: DrawerTab) => {
+    setActiveDrawer((prev) => (prev === tab ? null : tab));
+  };
+
+  const resetDialog = (
+    <ConfirmationDialog
+      open={resetDialogOpen}
+      title={
+        meter.mode === 'demo'
+          ? 'Reset Accelerated Demo Data?'
+          : 'Reset Real-Time Virtual Meter?'
+      }
+      description={
+        meter.mode === 'demo'
+          ? 'This will clear all accumulated units, daily archives, and billing-cycle totals in the Accelerated Demo store. Your Real-Time virtual meter records remain untouched.'
+          : 'This will clear all accumulated units, daily archives, and billing-cycle totals in the Real-Time virtual meter store. Your Accelerated Demo records remain untouched.'
+      }
+      confirmLabel={meter.mode === 'demo' ? 'Reset Demo Store' : 'Reset Real-Time Store'}
+      onCancel={() => setResetDialogOpen(false)}
+      onConfirm={() => {
+        meter.resetSimulation(meter.mode);
+        setResetDialogOpen(false);
+      }}
+    />
+  );
+
+  if (pageView === 'visual_demo') {
+    return (
+      <>
+        <VisualDemoPage
+          mode={meter.mode}
+          speedMultiplier={meter.state.speedMultiplier}
+          isPaused={meter.state.isPaused}
+          simTimeMs={meter.state.simTimeMs}
+          appliances={meter.state.appliances}
+          instantLoadW={meter.instantLoadW}
+          todayKwh={meter.effectiveTodayKwh}
+          cycleKwh={meter.effectiveCycleKwh}
+          cumulativeKwh={meter.effectiveCumulativeKwh}
+          todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
+          bill={meter.bill}
+          tariffStatus={meter.resolvedTariff.effectiveStatus}
+          financialYear={meter.resolvedTariff.dataset.financialYear}
+          onToggleAppliance={meter.toggleAppliance}
+          onSetAllAppliances={meter.setAllAppliances}
+          onSwitchMode={meter.switchMode}
+          onSetDemoSpeed={meter.setDemoSpeed}
+          onTogglePause={meter.togglePause}
+          onRequestReset={() => setResetDialogOpen(true)}
+          onOpenDashboard={() => switchView('dashboard')}
+        />
+        {resetDialog}
+      </>
+    );
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-[1500px] flex-col gap-3 p-2.5 sm:p-3.5 lg:h-screen lg:overflow-hidden">
+      {/* Compact Header & Simulation Controls */}
+      <HeaderBar
+        mode={meter.mode}
+        dataSourceMode={meter.hardwareFeed.dataSourceMode}
+        simTimeMs={meter.state.simTimeMs}
+        msUntilReset={meter.msUntilReset}
+        isPaused={meter.state.isPaused}
+        speedMultiplier={meter.state.speedMultiplier}
+        isLeaderTab={meter.isLeaderTab}
+        onSwitchMode={meter.switchMode}
+        onTogglePause={meter.togglePause}
+        onSetDemoSpeed={meter.setDemoSpeed}
+        onRequestReset={() => setResetDialogOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenVisualDemo={() => switchView('visual_demo')}
+      />
+
+      {/* Primary Display 1 & Display 2 */}
+      <MeterDisplays
+        todayKwh={meter.effectiveTodayKwh}
+        instantLoadW={meter.instantLoadW}
+        cumulativeKwh={meter.effectiveCumulativeKwh}
+        sanctionedLoadKw={meter.state.settings.billingOptions.sanctionedLoadKw}
+        activeAppliancesCount={meter.activeAppliancesCount}
+        totalAppliancesCount={meter.state.appliances.length}
+        isPaused={meter.state.isPaused}
+        todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
+        todayPureUsageCostInr={meter.todayCostInfo.todayPureUsageCostInr}
+        repricingDeltaInr={meter.todayCostInfo.repricingDeltaInr}
+        bill={meter.bill}
+        tariffStatus={meter.resolvedTariff.effectiveStatus}
+        tariffStatusLabel={meter.resolvedTariff.statusLabel}
+        datasetVersion={meter.resolvedTariff.dataset.datasetVersion}
+        financialYear={meter.resolvedTariff.dataset.financialYear}
+        hardwareFeed={meter.hardwareFeed}
+        onOpenTariffPanel={() => setActiveDrawer('tariff')}
+      />
+
+      {/* Virtual Household Appliances Workspace */}
+      <ApplianceGrid
+        appliances={meter.state.appliances}
+        marginalRatePerUnitInr={meter.bill.marginalRatePerUnitInr}
+        disabled={meter.hardwareFeed.dataSourceMode === 'hardware_live'}
+        onToggle={meter.toggleAppliance}
+        onUpdateWatts={meter.updateApplianceWatts}
+        onAddCustom={meter.addCustomAppliance}
+        onRemoveCustom={meter.removeAppliance}
+        onSetAll={meter.setAllAppliances}
+      />
+
+      {/* Bottom Billing Summary & Expandable Panel Triggers */}
+      <BillingSummaryBar
+        bill={meter.bill}
+        projectedBill={meter.projection.projectedBill}
+        projectedUnits={meter.projection.projectedUnits}
+        cycleStartDateIst={meter.state.settings.billingCycleStartDateIst}
+        cycleEndDateIst={meter.state.settings.billingCycleEndDateIst}
+        remainingDays={meter.cycleDayStats.remainingDays}
+        alerts={meter.alerts}
+        activeDrawer={activeDrawer}
+        onOpenDrawer={handleDrawerToggle}
+      />
+
+      {/* In-Place Expandable Secondary Features Drawer */}
+      <ExpandableDrawer
+        activeTab={activeDrawer}
+        onSelectTab={setActiveDrawer}
+        onClose={() => setActiveDrawer(null)}
+      >
+        {activeDrawer === 'billing' && (
+          <BillingArchiveTab
+            bill={meter.bill}
+            projectedBill={meter.projection.projectedBill}
+            projectedUnits={meter.projection.projectedUnits}
+            cycleStartDateIst={meter.state.settings.billingCycleStartDateIst}
+            cycleEndDateIst={meter.state.settings.billingCycleEndDateIst}
+            remainingDays={meter.cycleDayStats.remainingDays}
+            elapsedDays={meter.cycleDayStats.elapsedDays}
+            totalDays={meter.cycleDayStats.totalDays}
+            sanctionedLoadKw={meter.state.settings.billingOptions.sanctionedLoadKw}
+            reconciliation={meter.reconciliation}
+            cycleHistory={meter.state.cycleHistory}
+          />
+        )}
+
+        {activeDrawer === 'analytics' && (
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs font-semibold text-slate-500">
+                Loading analytics charts...
+              </div>
+            }
+          >
+            <AnalyticsTab
+              todayHourlyKwh={meter.state.todayHourlyKwh}
+              todayKwh={meter.effectiveTodayKwh}
+              currentDateIst={meter.state.currentDateIst}
+              dailyHistory={meter.state.dailyHistory}
+              cycleHistory={meter.state.cycleHistory}
+              appliances={meter.state.appliances}
+              bill={meter.bill}
+              insights={meter.insights}
+            />
+          </Suspense>
+        )}
+
+        {activeDrawer === 'tariff' && (
+          <TariffTab
+            dataset={meter.resolvedTariff.dataset}
+            effectiveStatus={meter.resolvedTariff.effectiveStatus}
+            statusLabel={meter.resolvedTariff.statusLabel}
+            verification={meter.verification}
+            isVerifying={meter.isVerifyingTariff}
+            settings={meter.state.settings}
+            onTriggerVerification={meter.triggerTariffVerification}
+            onUpdateSettings={meter.updateSettings}
+          />
+        )}
+
+        {activeDrawer === 'budgets' && (
+          <BudgetsTab
+            todayKwh={meter.effectiveTodayKwh}
+            todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
+            bill={meter.bill}
+            projectedBill={meter.projection.projectedBill}
+            settings={meter.state.settings}
+            alerts={meter.alerts}
+            onUpdateSettings={meter.updateSettings}
+          />
+        )}
+
+        {activeDrawer === 'reports' && (
+          <ReportsTab
+            context={{
+              state: meter.state,
+              bill: meter.bill,
+              projectedBill: meter.projection.projectedBill,
+              dataset: meter.resolvedTariff.dataset,
+              tariffStatusLabel: meter.resolvedTariff.statusLabel,
+            }}
+          />
+        )}
+
+        {activeDrawer === 'iot' && (
+          <IotReadinessTab
+            hardwareFeed={meter.hardwareFeed}
+            instantLoadW={meter.instantLoadW}
+            cumulativeKwh={meter.effectiveCumulativeKwh}
+            onSetDataSourceMode={meter.setDataSourceMode}
+            onIngestPacket={meter.ingestHardwarePacket}
+          />
+        )}
+      </ExpandableDrawer>
+
+      {/* In-Place Settings Dialog */}
+      <SettingsDialog
+        open={settingsOpen}
+        settings={meter.state.settings}
+        onClose={() => setSettingsOpen(false)}
+        onUpdateSettings={meter.updateSettings}
+      />
+
+      {/* Destructive Reset Confirmation Dialog */}
+      {resetDialog}
+    </main>
+  );
+}
+
+export default App;
