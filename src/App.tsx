@@ -4,6 +4,7 @@ import { BillingSummaryBar, type DrawerTab } from './components/BillingSummaryBa
 import { ConfirmationDialog } from './components/ConfirmationDialog';
 import { HeaderBar } from './components/HeaderBar';
 import { MeterDisplays } from './components/MeterDisplays';
+import { PaymentModal } from './components/PaymentModal';
 import { SettingsDialog } from './components/SettingsDialog';
 import { VisualDemoPage } from './components/VisualDemoPage';
 import { BillingArchiveTab } from './components/panels/BillingArchiveTab';
@@ -33,6 +34,7 @@ export function App() {
   const [activeDrawer, setActiveDrawer] = useState<DrawerTab | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
 
   useEffect(() => {
     const onHash = () => {
@@ -75,6 +77,22 @@ export function App() {
     />
   );
 
+  const paymentModal = (
+    <PaymentModal
+      open={paymentModalOpen}
+      todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
+      dueTodayInr={meter.dueTodayInr}
+      dueCycleInr={meter.dueCycleInr}
+      todayKwh={meter.effectiveTodayKwh}
+      bill={meter.bill}
+      paymentConfig={meter.state.settings.paymentConfig}
+      paymentHistory={meter.state.paymentHistory ?? []}
+      onClose={() => setPaymentModalOpen(false)}
+      onUpdatePaymentConfig={meter.updatePaymentConfig}
+      onRecordPayment={meter.recordSimulatedPayment}
+    />
+  );
+
   if (pageView === 'visual_demo') {
     return (
       <>
@@ -89,9 +107,12 @@ export function App() {
           cycleKwh={meter.effectiveCycleKwh}
           cumulativeKwh={meter.effectiveCumulativeKwh}
           todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
+          dueTodayInr={meter.dueTodayInr}
+          dueCycleInr={meter.dueCycleInr}
           bill={meter.bill}
           tariffStatus={meter.resolvedTariff.effectiveStatus}
           financialYear={meter.resolvedTariff.dataset.financialYear}
+          paymentConfig={meter.state.settings.paymentConfig}
           onToggleAppliance={meter.toggleAppliance}
           onSetAllAppliances={meter.setAllAppliances}
           onSwitchMode={meter.switchMode}
@@ -99,7 +120,10 @@ export function App() {
           onTogglePause={meter.togglePause}
           onRequestReset={() => setResetDialogOpen(true)}
           onOpenDashboard={() => switchView('dashboard')}
+          onOpenPaymentModal={() => setPaymentModalOpen(true)}
+          onRecordPayment={meter.recordSimulatedPayment}
         />
+        {paymentModal}
         {resetDialog}
       </>
     );
@@ -136,6 +160,7 @@ export function App() {
         todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
         todayPureUsageCostInr={meter.todayCostInfo.todayPureUsageCostInr}
         repricingDeltaInr={meter.todayCostInfo.repricingDeltaInr}
+        dueCycleInr={meter.dueCycleInr}
         bill={meter.bill}
         tariffStatus={meter.resolvedTariff.effectiveStatus}
         tariffStatusLabel={meter.resolvedTariff.statusLabel}
@@ -143,6 +168,7 @@ export function App() {
         financialYear={meter.resolvedTariff.dataset.financialYear}
         hardwareFeed={meter.hardwareFeed}
         onOpenTariffPanel={() => setActiveDrawer('tariff')}
+        onOpenPaymentModal={() => setPaymentModalOpen(true)}
       />
 
       {/* Virtual Household Appliances Workspace */}
@@ -268,6 +294,9 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         onUpdateSettings={meter.updateSettings}
       />
+
+      {/* Live UPI / Bharat Connect Payment Modal */}
+      {paymentModal}
 
       {/* Destructive Reset Confirmation Dialog */}
       {resetDialog}

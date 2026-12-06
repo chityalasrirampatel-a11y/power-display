@@ -60,6 +60,29 @@ export interface BudgetSettings {
   monthlySpendLimitInr: number;
 }
 
+export type PaymentTargetScope = 'cycle' | 'today';
+export type PaymentMethodMode = 'upi_qr' | 'bbps_discom';
+
+export interface PaymentConfig {
+  serviceNumber: string;
+  consumerName: string;
+  payeeUpiId: string;
+  payeeName: string;
+  defaultScope: PaymentTargetScope;
+}
+
+export interface PaymentReceiptRecord {
+  id: string;
+  timestampIso: string;
+  scope: PaymentTargetScope;
+  method: PaymentMethodMode;
+  amountInr: number;
+  unitsAtPaymentKwh: number;
+  tierId: string;
+  serviceNumber: string;
+  isSimulatedDemo: boolean;
+}
+
 export interface SimulationSettings {
   billingCycleStartDay: number;
   billingCycleStartDateIst: string;
@@ -70,6 +93,7 @@ export interface SimulationSettings {
   manualOverrides: ManualTariffOverrides;
   useIllustrativeFallback: boolean;
   tariffVerificationMode: TariffSourceStatus;
+  paymentConfig: PaymentConfig;
 }
 
 export interface SimulationState {
@@ -88,6 +112,9 @@ export interface SimulationState {
   todayHourlyKwh: number[];
   cycleKwh: number;
   lifetimeKwh: number;
+  paidCycleInr: number;
+  paidTodayInr: number;
+  paymentHistory: PaymentReceiptRecord[];
   dailyHistory: DailyArchiveRecord[];
   cycleHistory: BillingCycleArchiveRecord[];
   settings: SimulationSettings;

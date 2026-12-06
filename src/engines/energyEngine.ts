@@ -78,6 +78,8 @@ export function integrateSimulationTo(
   let todayKwh = state.todayKwh;
   let cycleKwh = state.cycleKwh;
   let lifetimeKwh = state.lifetimeKwh;
+  let paidCycleInr = state.paidCycleInr ?? 0;
+  let paidTodayInr = state.paidTodayInr ?? 0;
   let currentDateIst = state.currentDateIst;
   let settings = { ...state.settings };
   let dayStartCycleKwh = Math.max(0, cycleKwh - todayKwh);
@@ -123,6 +125,7 @@ export function integrateSimulationTo(
       }
 
       todayKwh = 0;
+      paidTodayInr = 0;
       todayHourlyKwh = Array<number>(24).fill(0);
       for (const app of appliances) {
         app.todayKwh = 0;
@@ -161,6 +164,7 @@ export function integrateSimulationTo(
           billingCycleEndDateIst: nextRange.endDateIst,
         };
         cycleKwh = 0;
+        paidCycleInr = 0;
         for (const app of appliances) {
           app.cycleKwh = 0;
           app.cycleRuntimeMs = 0;
@@ -193,6 +197,8 @@ export function integrateSimulationTo(
     todayHourlyKwh,
     cycleKwh,
     lifetimeKwh,
+    paidCycleInr,
+    paidTodayInr,
     dailyHistory,
     cycleHistory,
     settings,

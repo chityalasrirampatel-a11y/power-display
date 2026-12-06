@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   AirVent,
   ArrowRight,
+  CheckCircle2,
   Cpu,
   Droplets,
   Flame,
@@ -13,6 +15,7 @@ import {
   Play,
   PlugZap,
   Power,
+  QrCode,
   Radio,
   Refrigerator,
   RotateCcw,
@@ -21,8 +24,18 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-import type { Appliance, ApplianceCategory, DemoSpeedMultiplier, SimulationMode } from '../types/meter';
+import type {
+  Appliance,
+  ApplianceCategory,
+  DemoSpeedMultiplier,
+  PaymentConfig,
+  PaymentMethodMode,
+  PaymentReceiptRecord,
+  PaymentTargetScope,
+  SimulationMode,
+} from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
+import { buildPaymentQrPayload } from '../engines/paymentEngine';
 import { formatIstClock } from '../engines/timeEngine';
 
 interface VisualDemoPageProps {
@@ -36,9 +49,12 @@ interface VisualDemoPageProps {
   cycleKwh: number;
   cumulativeKwh: number;
   todayCostInr: number;
+  dueTodayInr: number;
+  dueCycleInr: number;
   bill: BillCalculationResult;
   tariffStatus: TariffSourceStatus;
   financialYear: string;
+  paymentConfig: PaymentConfig;
   onToggleAppliance: (id: string) => void;
   onSetAllAppliances: (turnOn: boolean) => void;
   onSwitchMode: (mode: SimulationMode) => void;
@@ -46,6 +62,14 @@ interface VisualDemoPageProps {
   onTogglePause: () => void;
   onRequestReset: () => void;
   onOpenDashboard: () => void;
+  onOpenPaymentModal: () => void;
+  onRecordPayment: (params: {
+    scope: PaymentTargetScope;
+    method: PaymentMethodMode;
+    amountInr: number;
+    unitsKwh: number;
+    tierId: string;
+  }) => PaymentReceiptRecord | null;
 }
 
 interface WirePathData {
@@ -91,9 +115,12 @@ export function VisualDemoPage({
   cycleKwh,
   cumulativeKwh,
   todayCostInr,
+  dueTodayInr,
+  dueCycleInr,
   bill,
   tariffStatus,
   financialYear,
+  paymentConfig,
   onToggleAppliance,
   onSetAllAppliances,
   onSwitchMode,
@@ -101,6 +128,8 @@ export function VisualDemoPage({
   onTogglePause,
   onRequestReset,
   onOpenDashboard,
+  onOpenPaymentModal,
+  onRecordPayment,
 }: VisualDemoPageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const meterInRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +139,43 @@ export function VisualDemoPage({
 
   const [wireLayout, setWireLayout] = useState<WireLayout | null>(null);
   const [impBlink, setImpBlink] = useState(false);
+  const [payScope, setPayScope] = useState<PaymentTargetScope>(paymentConfig.defaultScope);
+  const [inlineQrUrl, setInlineQrUrl] = useState<string>('');
+  const [recentPaidId, setRecentPaidId] = useState<string | null>(null);
+
+  const inlineAmountDue = payScope === 'cycle' ? dueCycleInr : dueTodayInr;
+  const inlineUnits = payScope === 'cycle' ? bill.units : todayKwh;
+
+  const inlineQrInfo = useMemo(
+    () =>
+      buildPaymentQrPayload({
+        amountInr: inlineAmountDue,
+        unitsKwh: inlineUnits,
+        tierId: bill.tierId,
+        scope: payScope,
+        method: 'upi_qr',
+        config: paymentConfig,
+      }),
+    [inlineAmountDue, inlineUnits, bill.tierId, payScope, paymentConfig]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(inlineQrInfo.payload, {
+      width: 112,
+      margin: 1,
+      color: { dark: '#0F172A', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (!cancelled) setInlineQrUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setInlineQrUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [inlineQrInfo.payload]);
 
   const clock = formatIstClock(simTimeMs);
   const activeCount = appliances.filter((a) => a.isOn).length;
@@ -751,25 +817,113 @@ export function VisualDemoPage({
               </div>
             </div>
 
-            {/* Clean Itemized Summary for Easy Explanation */}
-            <div className="mt-3 space-y-1 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-600">
-              <div className="flex justify-between">
-                <span>Energy Charges ({bill.units.toFixed(2)} u)</span>
-                <span className="meter-digits font-semibold text-slate-900">
-                  ₹{bill.energyChargesInr.toFixed(2)}
+            {/* Embedded Scan & Pay UPI / BBPS Terminal */}
+            <div className="mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50/45 p-2.5">
+              <div className="mb-1.5 flex items-center justify-between gap-1">
+                <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-emerald-900">
+                  <QrCode className="h-3 w-3 text-emerald-700" />
+                  Scan &amp; Pay Display
                 </span>
+                <div className="inline-flex rounded border border-slate-200 bg-white p-0.5 text-[10px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setPayScope('cycle')}
+                    className={`cursor-pointer rounded px-1.5 py-0.5 ${
+                      payScope === 'cycle'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Cycle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayScope('today')}
+                    className={`cursor-pointer rounded px-1.5 py-0.5 ${
+                      payScope === 'today'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Today
+                  </button>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span>Fixed + Customer + Duty</span>
-                <span className="meter-digits font-semibold text-slate-900">
-                  ₹
-                  {(
-                    bill.fixedChargesInr +
-                    bill.customerChargesInr +
-                    bill.electricityDutyInr
-                  ).toFixed(2)}
-                </span>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onOpenPaymentModal}
+                  className="shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shadow-xs transition hover:border-emerald-400"
+                  title="Click to enlarge QR code or set UPI ID / TGSPDCL Service No."
+                >
+                  {inlineQrUrl ? (
+                    <img
+                      src={inlineQrUrl}
+                      alt={`UPI QR for ₹${inlineQrInfo.amountInr.toFixed(2)}`}
+                      className="h-18 w-18"
+                    />
+                  ) : (
+                    <div className="flex h-18 w-18 items-center justify-center text-[10px] text-slate-400">
+                      QR
+                    </div>
+                  )}
+                </button>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span className="text-[10px] font-semibold text-slate-600">
+                      {payScope === 'cycle' ? 'Cycle Due' : 'Today Due'}
+                    </span>
+                    <span
+                      data-testid="visual-due-amount"
+                      className="meter-digits text-sm font-bold text-slate-900"
+                    >
+                      ₹{inlineQrInfo.amountInr.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="text-[10px] font-medium text-slate-500">
+                    {inlineQrInfo.isLiveUpiVpa
+                      ? `Live UPI: ${paymentConfig.payeeUpiId}`
+                      : 'Demo QR · Tap Setup for VPA / BBPS'}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!inlineQrInfo.payable}
+                      onClick={() => {
+                        const rec = onRecordPayment({
+                          scope: payScope,
+                          method: 'upi_qr',
+                          amountInr: inlineQrInfo.amountInr,
+                          unitsKwh: inlineUnits,
+                          tierId: bill.tierId,
+                        });
+                        if (rec) setRecentPaidId(rec.id);
+                      }}
+                      className="cursor-pointer rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    >
+                      {inlineQrInfo.payable ? 'Pay Now ✓' : 'Paid ✓'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenPaymentModal}
+                      className="cursor-pointer rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      UPI / BBPS Setup
+                    </button>
+                  </div>
+                </div>
               </div>
+
+              {recentPaidId && !inlineQrInfo.payable && (
+                <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-emerald-800">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <span>Paid ({recentPaidId}) · Live due resumes as units grow</span>
+                </div>
+              )}
             </div>
           </div>
         </div>

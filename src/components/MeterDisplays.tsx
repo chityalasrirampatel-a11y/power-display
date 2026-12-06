@@ -1,4 +1,12 @@
-import { Activity, AlertTriangle, CheckCircle2, Gauge, IndianRupee, ShieldAlert } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Gauge,
+  IndianRupee,
+  QrCode,
+  ShieldAlert,
+} from 'lucide-react';
 import type { HardwareFeedState } from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
 
@@ -13,6 +21,7 @@ interface MeterDisplaysProps {
   todayCostInr: number;
   todayPureUsageCostInr: number;
   repricingDeltaInr: number;
+  dueCycleInr: number;
   bill: BillCalculationResult;
   tariffStatus: TariffSourceStatus;
   tariffStatusLabel: string;
@@ -20,6 +29,7 @@ interface MeterDisplaysProps {
   financialYear: string;
   hardwareFeed: HardwareFeedState;
   onOpenTariffPanel: () => void;
+  onOpenPaymentModal: () => void;
 }
 
 export function MeterDisplays({
@@ -33,6 +43,7 @@ export function MeterDisplays({
   todayCostInr,
   todayPureUsageCostInr,
   repricingDeltaInr,
+  dueCycleInr,
   bill,
   tariffStatus,
   tariffStatusLabel,
@@ -40,6 +51,7 @@ export function MeterDisplays({
   financialYear,
   hardwareFeed,
   onOpenTariffPanel,
+  onOpenPaymentModal,
 }: MeterDisplaysProps) {
   const isHardwareNoStream =
     hardwareFeed.dataSourceMode === 'hardware_live' && !hardwareFeed.lastPacket;
@@ -213,9 +225,9 @@ export function MeterDisplays({
           </div>
         </div>
 
-        {/* Secondary Readouts: Billing-Cycle Estimate & Applicable Tariff Status */}
+        {/* Secondary Readouts: Billing-Cycle Estimate + Pay Action & Applicable Tariff Status */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2">
+          <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2">
             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
               <span>Est. Billing-Cycle Total</span>
               {bill.gruhaJyothiApplied && (
@@ -224,16 +236,27 @@ export function MeterDisplays({
                 </span>
               )}
             </div>
-            <div className="mt-0.5 flex items-baseline justify-between gap-1">
-              <span
-                data-testid="display-cycle-bill"
-                className="meter-digits text-lg font-bold text-slate-900 sm:text-xl"
+            <div className="mt-0.5 flex items-center justify-between gap-1.5">
+              <div>
+                <span
+                  data-testid="display-cycle-bill"
+                  className="meter-digits text-lg font-bold text-slate-900 sm:text-xl"
+                >
+                  ₹{bill.totalPayableInr.toFixed(2)}
+                </span>
+                <span className="meter-digits ml-1.5 text-[11px] font-semibold text-slate-500">
+                  ({bill.units.toFixed(2)} u)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenPaymentModal}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-emerald-700"
+                title="Open Scan & Pay UPI / Bharat Connect QR for live display cost"
               >
-                ₹{bill.totalPayableInr.toFixed(2)}
-              </span>
-              <span className="meter-digits text-[11px] font-semibold text-slate-500">
-                {bill.units.toFixed(2)} u
-              </span>
+                <QrCode className="h-3 w-3" />
+                <span>{dueCycleInr >= 0.01 ? `Pay ₹${dueCycleInr.toFixed(0)}` : 'Paid ✓'}</span>
+              </button>
             </div>
           </div>
 

@@ -80,7 +80,22 @@ export function loadPersistedState(
     ) {
       return null;
     }
-    return parsed;
+    const defaults = createInitialSimulationState(mode, parsed.simTimeMs || Date.now());
+    return {
+      ...defaults,
+      ...parsed,
+      paidCycleInr: typeof parsed.paidCycleInr === 'number' ? parsed.paidCycleInr : 0,
+      paidTodayInr: typeof parsed.paidTodayInr === 'number' ? parsed.paidTodayInr : 0,
+      paymentHistory: Array.isArray(parsed.paymentHistory) ? parsed.paymentHistory : [],
+      settings: {
+        ...defaults.settings,
+        ...parsed.settings,
+        paymentConfig: {
+          ...defaults.settings.paymentConfig,
+          ...(parsed.settings?.paymentConfig ?? {}),
+        },
+      },
+    };
   } catch {
     return null;
   }

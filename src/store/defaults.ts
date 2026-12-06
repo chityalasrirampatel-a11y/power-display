@@ -52,6 +52,13 @@ export function createDefaultSettings(anchorDateIst: string): SimulationSettings
     manualOverrides: createDefaultManualOverrides(OFFICIAL_TGSPDCL_DATASET),
     useIllustrativeFallback: false,
     tariffVerificationMode: 'offline_cached',
+    paymentConfig: {
+      serviceNumber: 'TGSPDCL-104298731',
+      consumerName: 'Hyderabad Household (LT-I)',
+      payeeUpiId: '',
+      payeeName: 'Smart Meter Billing',
+      defaultScope: 'cycle',
+    },
   };
 }
 
@@ -77,6 +84,9 @@ export function createInitialSimulationState(
     todayHourlyKwh: Array<number>(24).fill(0),
     cycleKwh: 0,
     lifetimeKwh: 0,
+    paidCycleInr: 0,
+    paidTodayInr: 0,
+    paymentHistory: [],
     dailyHistory: [],
     cycleHistory: [],
     settings: createDefaultSettings(currentDateIst),

@@ -4,10 +4,14 @@ import type {
   DataSourceMode,
   DemoSpeedMultiplier,
   HardwareFeedState,
+  PaymentConfig,
+  PaymentMethodMode,
+  PaymentTargetScope,
   SimulationMode,
   SimulationSettings,
   SimulationState,
 } from '../types/meter';
+import { createSimulatedPaymentReceipt } from '../engines/paymentEngine';
 import type { TariffVerificationState } from '../types/tariff';
 import {
   calculateInstantaneousLoadW,
@@ -413,6 +417,57 @@ export function useMeterSimulation() {
     return res;
   }, []);
 
+  const updatePaymentConfig = useCallback(
+    (patch: Partial<PaymentConfig>) => {
+      applyMutation((s) => ({
+        ...s,
+        settings: {
+          ...s.settings,
+          paymentConfig: {
+            ...s.settings.paymentConfig,
+            ...patch,
+          },
+        },
+      }));
+    },
+    [applyMutation]
+  );
+
+  const recordSimulatedPayment = useCallback(
+    (params: {
+      scope: PaymentTargetScope;
+      method: PaymentMethodMode;
+      amountInr: number;
+      unitsKwh: number;
+      tierId: string;
+    }) => {
+      if (params.amountInr < 0.01) return null;
+      const receipt = createSimulatedPaymentReceipt({
+        scope: params.scope,
+        method: params.method,
+        amountInr: params.amountInr,
+        unitsAtPaymentKwh: params.unitsKwh,
+        tierId: params.tierId,
+        serviceNumber: stateRef.current.settings.paymentConfig.serviceNumber,
+      });
+
+      applyMutation((s) => ({
+        ...s,
+        paidCycleInr:
+          params.scope === 'cycle'
+            ? (s.paidCycleInr ?? 0) + receipt.amountInr
+            : (s.paidCycleInr ?? 0) + receipt.amountInr,
+        paidTodayInr:
+          params.scope === 'today'
+            ? (s.paidTodayInr ?? 0) + receipt.amountInr
+            : s.paidTodayInr ?? 0,
+        paymentHistory: [receipt, ...(s.paymentHistory ?? [])].slice(0, 50),
+      }));
+      return receipt;
+    },
+    [applyMutation]
+  );
+
   // Derived real-time telemetry and billing metrics
   const isHardwareMode = hardwareFeed.dataSourceMode === 'hardware_live';
   const hardwarePacket = isHardwareMode ? hardwareFeed.lastPacket : null;
@@ -546,6 +601,12 @@ export function useMeterSimulation() {
     ? 0
     : state.appliances.filter((a) => a.isOn).length;
 
+  const dueCycleInr = Math.max(0, bill.totalPayableInr - (state.paidCycleInr ?? 0));
+  const dueTodayInr = Math.max(
+    0,
+    todayCostInfo.todayTotalEnergyCostInr - (state.paidTodayInr ?? 0)
+  );
+
   return {
     mode,
     state,
@@ -566,6 +627,8 @@ export function useMeterSimulation() {
     insights,
     msUntilReset,
     activeAppliancesCount,
+    dueCycleInr,
+    dueTodayInr,
     hardwareFeed,
     switchMode,
     toggleAppliance,
@@ -580,5 +643,7 @@ export function useMeterSimulation() {
     triggerTariffVerification,
     setDataSourceMode,
     ingestHardwarePacket,
+    updatePaymentConfig,
+    recordSimulatedPayment,
   };
 }
