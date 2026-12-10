@@ -13,6 +13,7 @@ import {
   getNextIstHourMs,
   getNextIstMidnightMs,
 } from './timeEngine';
+import { syncActiveDeviceSnapshot } from './deviceRegistry';
 
 /**
  * Computes total instantaneous household load in Watts across all active (ON) appliances.
@@ -184,7 +185,7 @@ export function integrateSimulationTo(
     settings.billingOptions
   );
 
-  return {
+  const nextState: SimulationState = {
     ...state,
     simTimeMs: targetSimMs,
     lastIntegratedSimMs: targetSimMs,
@@ -202,5 +203,10 @@ export function integrateSimulationTo(
     dailyHistory,
     cycleHistory,
     settings,
+  };
+
+  return {
+    ...nextState,
+    devices: syncActiveDeviceSnapshot(nextState),
   };
 }

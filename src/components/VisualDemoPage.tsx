@@ -28,6 +28,7 @@ import type {
   Appliance,
   ApplianceCategory,
   DemoSpeedMultiplier,
+  DeviceMeterRecord,
   PaymentConfig,
   PaymentMethodMode,
   PaymentReceiptRecord,
@@ -40,6 +41,8 @@ import { formatIstClock } from '../engines/timeEngine';
 
 interface VisualDemoPageProps {
   mode: SimulationMode;
+  activeDeviceId: string;
+  deviceList: DeviceMeterRecord[];
   speedMultiplier: DemoSpeedMultiplier;
   isPaused: boolean;
   simTimeMs: number;
@@ -55,6 +58,7 @@ interface VisualDemoPageProps {
   tariffStatus: TariffSourceStatus;
   financialYear: string;
   paymentConfig: PaymentConfig;
+  onSwitchDevice: (deviceId: string) => void;
   onToggleAppliance: (id: string) => void;
   onSetAllAppliances: (turnOn: boolean) => void;
   onSwitchMode: (mode: SimulationMode) => void;
@@ -64,6 +68,7 @@ interface VisualDemoPageProps {
   onOpenDashboard: () => void;
   onOpenPaymentModal: () => void;
   onRecordPayment: (params: {
+    deviceId?: string;
     scope: PaymentTargetScope;
     method: PaymentMethodMode;
     amountInr: number;
@@ -106,6 +111,8 @@ function getApplianceIcon(name: string, category: ApplianceCategory) {
 
 export function VisualDemoPage({
   mode,
+  activeDeviceId,
+  deviceList,
   speedMultiplier,
   isPaused,
   simTimeMs,
@@ -121,6 +128,7 @@ export function VisualDemoPage({
   tariffStatus,
   financialYear,
   paymentConfig,
+  onSwitchDevice,
   onToggleAppliance,
   onSetAllAppliances,
   onSwitchMode,
@@ -149,6 +157,7 @@ export function VisualDemoPage({
   const inlineQrInfo = useMemo(
     () =>
       buildPaymentQrPayload({
+        deviceId: activeDeviceId,
         amountInr: inlineAmountDue,
         unitsKwh: inlineUnits,
         tierId: bill.tierId,
@@ -156,7 +165,7 @@ export function VisualDemoPage({
         method: 'upi_qr',
         config: paymentConfig,
       }),
-    [inlineAmountDue, inlineUnits, bill.tierId, payScope, paymentConfig]
+    [activeDeviceId, inlineAmountDue, inlineUnits, bill.tierId, payScope, paymentConfig]
   );
 
   useEffect(() => {
@@ -615,19 +624,39 @@ export function VisualDemoPage({
 
           {/* Realistic Meter Body */}
           <div className="rounded-2xl border-2 border-slate-300 bg-gradient-to-b from-slate-100 via-white to-slate-200 p-3.5 shadow-lg">
-            {/* Top Mounting Tab & Seal Header */}
-            <div className="mb-2.5 flex items-center justify-between border-b border-slate-300/80 pb-2">
-              <div>
-                <div className="text-[10px] font-extrabold tracking-widest text-slate-800">
-                  2. SMART ENERGY METER
+            {/* Top Mounting Tab & Unique Device ID Switcher */}
+            <div className="mb-2 border-b border-slate-300/80 pb-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-extrabold tracking-widest text-slate-800">
+                    2. SMART ENERGY METER
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-500">
+                    TGSPDCL · 1-PH 230V 50Hz
+                  </div>
                 </div>
-                <div className="text-[10px] font-semibold text-slate-500">
-                  TGSPDCL · 1-PH 230V 50Hz
-                </div>
+                <span className="meter-digits rounded border border-emerald-500/40 bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-300">
+                  {activeDeviceId}
+                </span>
               </div>
-              <span className="rounded border border-slate-300 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-emerald-400">
-                STATIC kWh
-              </span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                <span className="text-[9px] font-bold uppercase text-slate-500">Device:</span>
+                {deviceList.map((dev) => (
+                  <button
+                    key={dev.deviceId}
+                    type="button"
+                    onClick={() => onSwitchDevice(dev.deviceId)}
+                    className={`meter-digits cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-bold transition ${
+                      dev.deviceId === activeDeviceId
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                    title={dev.label}
+                  >
+                    {dev.deviceId.replace('PWR-HYD-', '#')}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Physical Meter Recessed Backlit LCD Screen */}
@@ -885,8 +914,8 @@ export function VisualDemoPage({
 
                   <div className="text-[10px] font-medium text-slate-500">
                     {inlineQrInfo.isLiveUpiVpa
-                      ? `Live UPI: ${paymentConfig.payeeUpiId}`
-                      : 'Demo QR · Tap Setup for VPA / BBPS'}
+                      ? `Live UPI (${activeDeviceId})`
+                      : `Device ID: ${activeDeviceId}`}
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
@@ -895,6 +924,7 @@ export function VisualDemoPage({
                       disabled={!inlineQrInfo.payable}
                       onClick={() => {
                         const rec = onRecordPayment({
+                          deviceId: activeDeviceId,
                           scope: payScope,
                           method: 'upi_qr',
                           amountInr: inlineQrInfo.amountInr,
@@ -912,7 +942,7 @@ export function VisualDemoPage({
                       onClick={onOpenPaymentModal}
                       className="cursor-pointer rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
                     >
-                      UPI / BBPS Setup
+                      Pay by Device ID
                     </button>
                   </div>
                 </div>

@@ -81,9 +81,40 @@ export function loadPersistedState(
       return null;
     }
     const defaults = createInitialSimulationState(mode, parsed.simTimeMs || Date.now());
+    const activeDeviceId =
+      typeof parsed.activeDeviceId === 'string' && parsed.activeDeviceId.trim()
+        ? parsed.activeDeviceId
+        : defaults.activeDeviceId;
+
+    const mergedDevices = {
+      ...defaults.devices,
+      ...(parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {}),
+    };
+
+    if (!mergedDevices[activeDeviceId]) {
+      mergedDevices[activeDeviceId] = {
+        deviceId: activeDeviceId,
+        label: 'Primary Meter',
+        location: 'Hyderabad · LT-I Domestic',
+        linkedServiceNo: parsed.settings?.paymentConfig?.serviceNumber ?? 'TGSPDCL-104298731',
+        appliances: parsed.appliances,
+        todayKwh: parsed.todayKwh ?? 0,
+        todayMarginalEnergyCostInr: parsed.todayMarginalEnergyCostInr ?? 0,
+        todayHourlyKwh: parsed.todayHourlyKwh ?? Array<number>(24).fill(0),
+        cycleKwh: parsed.cycleKwh ?? 0,
+        lifetimeKwh: parsed.lifetimeKwh ?? 0,
+        paidCycleInr: typeof parsed.paidCycleInr === 'number' ? parsed.paidCycleInr : 0,
+        paidTodayInr: typeof parsed.paidTodayInr === 'number' ? parsed.paidTodayInr : 0,
+        dailyHistory: parsed.dailyHistory ?? [],
+        cycleHistory: parsed.cycleHistory ?? [],
+      };
+    }
+
     return {
       ...defaults,
       ...parsed,
+      activeDeviceId,
+      devices: mergedDevices,
       paidCycleInr: typeof parsed.paidCycleInr === 'number' ? parsed.paidCycleInr : 0,
       paidTodayInr: typeof parsed.paidTodayInr === 'number' ? parsed.paidTodayInr : 0,
       paymentHistory: Array.isArray(parsed.paymentHistory) ? parsed.paymentHistory : [],

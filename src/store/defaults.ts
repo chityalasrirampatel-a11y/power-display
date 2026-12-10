@@ -1,4 +1,10 @@
-import type { Appliance, SimulationMode, SimulationSettings, SimulationState } from '../types/meter';
+import type {
+  Appliance,
+  DeviceMeterRecord,
+  SimulationMode,
+  SimulationSettings,
+  SimulationState,
+} from '../types/meter';
 import { OFFICIAL_TGSPDCL_DATASET, createDefaultManualOverrides } from '../engines/tariffEngine';
 import { computeBillingCycleRange, getIstDateString } from '../engines/timeEngine';
 
@@ -62,15 +68,92 @@ export function createDefaultSettings(anchorDateIst: string): SimulationSettings
   };
 }
 
+export function createDefaultDevices(): Record<string, DeviceMeterRecord> {
+  const dev1Appliances = createDefaultAppliances();
+  const dev2Appliances = createDefaultAppliances().map((a) =>
+    a.id === 'air-conditioner'
+      ? { ...a, isOn: true, todayKwh: 3.2, cycleKwh: 88.4, lifetimeKwh: 88.4 }
+      : a.id === 'refrigerator'
+        ? { ...a, isOn: true, todayKwh: 1.4, cycleKwh: 36.0, lifetimeKwh: 36.0 }
+        : a.id === 'ceiling-fan'
+          ? { ...a, isOn: true, todayKwh: 0.6, cycleKwh: 18.0, lifetimeKwh: 18.0 }
+          : { ...a, isOn: false }
+  );
+  const dev3Appliances = createDefaultAppliances().map((a) =>
+    a.id === 'water-heater'
+      ? { ...a, isOn: true, todayKwh: 4.0, cycleKwh: 96.0, lifetimeKwh: 96.0 }
+      : a.id === 'air-conditioner'
+        ? { ...a, isOn: true, todayKwh: 5.5, cycleKwh: 112.8, lifetimeKwh: 112.8 }
+        : a.id === 'water-motor'
+          ? { ...a, isOn: false, todayKwh: 1.1, cycleKwh: 27.0, lifetimeKwh: 27.0 }
+          : { ...a, isOn: false }
+  );
+
+  return {
+    'PWR-HYD-1001': {
+      deviceId: 'PWR-HYD-1001',
+      label: 'Home Main Meter (Ground Floor)',
+      location: 'Hyderabad · LT-I Domestic',
+      linkedServiceNo: 'TGSPDCL-104298731',
+      appliances: dev1Appliances,
+      todayKwh: 0,
+      todayMarginalEnergyCostInr: 0,
+      todayHourlyKwh: Array<number>(24).fill(0),
+      cycleKwh: 0,
+      lifetimeKwh: 0,
+      paidCycleInr: 0,
+      paidTodayInr: 0,
+      dailyHistory: [],
+      cycleHistory: [],
+    },
+    'PWR-HYD-1002': {
+      deviceId: 'PWR-HYD-1002',
+      label: 'First Floor Rental Meter',
+      location: 'Hyderabad · LT-I Sub-Meter',
+      linkedServiceNo: 'TGSPDCL-104298732',
+      appliances: dev2Appliances,
+      todayKwh: 5.2,
+      todayMarginalEnergyCostInr: 25.27,
+      todayHourlyKwh: Array<number>(24).fill(0),
+      cycleKwh: 142.4,
+      lifetimeKwh: 142.4,
+      paidCycleInr: 0,
+      paidTodayInr: 0,
+      dailyHistory: [],
+      cycleHistory: [],
+    },
+    'PWR-HYD-1003': {
+      deviceId: 'PWR-HYD-1003',
+      label: 'Studio / Hostel Unit 3',
+      location: 'Hyderabad · LT-I Sub-Meter',
+      linkedServiceNo: 'TGSPDCL-104298733',
+      appliances: dev3Appliances,
+      todayKwh: 10.6,
+      todayMarginalEnergyCostInr: 82.26,
+      todayHourlyKwh: Array<number>(24).fill(0),
+      cycleKwh: 235.8,
+      lifetimeKwh: 235.8,
+      paidCycleInr: 0,
+      paidTodayInr: 0,
+      dailyHistory: [],
+      cycleHistory: [],
+    },
+  };
+}
+
 export function createInitialSimulationState(
   mode: SimulationMode,
   nowMs: number = Date.now(),
   speedMultiplier: 1 | 60 | 600 | 3600 = mode === 'demo' ? 60 : 1
 ): SimulationState {
   const currentDateIst = getIstDateString(nowMs);
+  const devices = createDefaultDevices();
+  const primary = devices['PWR-HYD-1001'];
   return {
     schemaVersion: 1,
     mode,
+    activeDeviceId: primary.deviceId,
+    devices,
     isPaused: false,
     speedMultiplier,
     simTimeMs: nowMs,
@@ -78,17 +161,17 @@ export function createInitialSimulationState(
     lastRealTickMs: nowMs,
     currentDateIst,
     revision: 0,
-    appliances: createDefaultAppliances(),
-    todayKwh: 0,
-    todayMarginalEnergyCostInr: 0,
-    todayHourlyKwh: Array<number>(24).fill(0),
-    cycleKwh: 0,
-    lifetimeKwh: 0,
-    paidCycleInr: 0,
-    paidTodayInr: 0,
+    appliances: primary.appliances.map((a) => ({ ...a })),
+    todayKwh: primary.todayKwh,
+    todayMarginalEnergyCostInr: primary.todayMarginalEnergyCostInr,
+    todayHourlyKwh: [...primary.todayHourlyKwh],
+    cycleKwh: primary.cycleKwh,
+    lifetimeKwh: primary.lifetimeKwh,
+    paidCycleInr: primary.paidCycleInr,
+    paidTodayInr: primary.paidTodayInr,
     paymentHistory: [],
-    dailyHistory: [],
-    cycleHistory: [],
+    dailyHistory: [...primary.dailyHistory],
+    cycleHistory: [...primary.cycleHistory],
     settings: createDefaultSettings(currentDateIst),
   };
 }

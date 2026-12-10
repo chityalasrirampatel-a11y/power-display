@@ -80,13 +80,13 @@ export function App() {
   const paymentModal = (
     <PaymentModal
       open={paymentModalOpen}
-      todayCostInr={meter.todayCostInfo.todayTotalEnergyCostInr}
-      dueTodayInr={meter.dueTodayInr}
-      dueCycleInr={meter.dueCycleInr}
-      todayKwh={meter.effectiveTodayKwh}
-      bill={meter.bill}
+      activeDeviceId={meter.activeDeviceId}
+      deviceList={meter.deviceList}
       paymentConfig={meter.state.settings.paymentConfig}
       paymentHistory={meter.state.paymentHistory ?? []}
+      lookupDeviceBill={meter.getDeviceBill}
+      onRegisterDevice={meter.registerDevice}
+      onSwitchActiveDevice={meter.switchDevice}
       onClose={() => setPaymentModalOpen(false)}
       onUpdatePaymentConfig={meter.updatePaymentConfig}
       onRecordPayment={meter.recordSimulatedPayment}
@@ -98,6 +98,8 @@ export function App() {
       <>
         <VisualDemoPage
           mode={meter.mode}
+          activeDeviceId={meter.activeDeviceId}
+          deviceList={meter.deviceList}
           speedMultiplier={meter.state.speedMultiplier}
           isPaused={meter.state.isPaused}
           simTimeMs={meter.state.simTimeMs}
@@ -113,6 +115,7 @@ export function App() {
           tariffStatus={meter.resolvedTariff.effectiveStatus}
           financialYear={meter.resolvedTariff.dataset.financialYear}
           paymentConfig={meter.state.settings.paymentConfig}
+          onSwitchDevice={meter.switchDevice}
           onToggleAppliance={meter.toggleAppliance}
           onSetAllAppliances={meter.setAllAppliances}
           onSwitchMode={meter.switchMode}
@@ -150,6 +153,8 @@ export function App() {
 
       {/* Primary Display 1 & Display 2 */}
       <MeterDisplays
+        activeDeviceId={meter.activeDeviceId}
+        deviceList={meter.deviceList}
         todayKwh={meter.effectiveTodayKwh}
         instantLoadW={meter.instantLoadW}
         cumulativeKwh={meter.effectiveCumulativeKwh}
@@ -169,6 +174,7 @@ export function App() {
         hardwareFeed={meter.hardwareFeed}
         onOpenTariffPanel={() => setActiveDrawer('tariff')}
         onOpenPaymentModal={() => setPaymentModalOpen(true)}
+        onSwitchDevice={meter.switchDevice}
       />
 
       {/* Virtual Household Appliances Workspace */}

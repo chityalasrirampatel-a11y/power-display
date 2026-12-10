@@ -74,6 +74,7 @@ export interface PaymentConfig {
 export interface PaymentReceiptRecord {
   id: string;
   timestampIso: string;
+  deviceId: string;
   scope: PaymentTargetScope;
   method: PaymentMethodMode;
   amountInr: number;
@@ -81,6 +82,23 @@ export interface PaymentReceiptRecord {
   tierId: string;
   serviceNumber: string;
   isSimulatedDemo: boolean;
+}
+
+export interface DeviceMeterRecord {
+  deviceId: string;
+  label: string;
+  location: string;
+  linkedServiceNo: string;
+  appliances: Appliance[];
+  todayKwh: number;
+  todayMarginalEnergyCostInr: number;
+  todayHourlyKwh: number[];
+  cycleKwh: number;
+  lifetimeKwh: number;
+  paidCycleInr: number;
+  paidTodayInr: number;
+  dailyHistory: DailyArchiveRecord[];
+  cycleHistory: BillingCycleArchiveRecord[];
 }
 
 export interface SimulationSettings {
@@ -99,6 +117,8 @@ export interface SimulationSettings {
 export interface SimulationState {
   schemaVersion: number;
   mode: SimulationMode;
+  activeDeviceId: string;
+  devices: Record<string, DeviceMeterRecord>;
   isPaused: boolean;
   speedMultiplier: DemoSpeedMultiplier;
   simTimeMs: number;

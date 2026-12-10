@@ -25,6 +25,7 @@ export function isValidUpiVpa(vpa: string): boolean {
  * preview QR payload tied to the exact live INR amount on the display.
  */
 export function buildPaymentQrPayload(params: {
+  deviceId: string;
   amountInr: number;
   unitsKwh: number;
   tierId: string;
@@ -35,7 +36,8 @@ export function buildPaymentQrPayload(params: {
   const safeAmount = Math.max(0, Number.isFinite(params.amountInr) ? params.amountInr : 0);
   const roundedAmount = Number(safeAmount.toFixed(2));
   const payable = roundedAmount >= 0.01;
-  const note = `SmartMeter ${params.scope === 'cycle' ? 'Cycle' : 'Today'} ${params.unitsKwh.toFixed(2)}kWh (${params.tierId})`;
+  const cleanDeviceId = params.deviceId.trim() || 'PWR-HYD-1001';
+  const note = `Dev:${cleanDeviceId} ${params.scope === 'cycle' ? 'Cycle' : 'Today'} ${params.unitsKwh.toFixed(2)}kWh`;
 
   if (params.method === 'upi_qr' && isValidUpiVpa(params.config.payeeUpiId)) {
     const query = new URLSearchParams({
@@ -51,15 +53,15 @@ export function buildPaymentQrPayload(params: {
       payable,
       isLiveUpiVpa: true,
       isDemoPreview: false,
-      modeLabel: 'Live Sub-Meter UPI VPA',
+      modeLabel: `Live UPI VPA (${cleanDeviceId})`,
     };
   }
 
   const serviceNo = params.config.serviceNumber.trim() || 'TGSPDCL-DEMO-USC';
   const payload =
     params.method === 'bbps_discom'
-      ? `BHARAT-CONNECT-DEMO|BILLER:TGSPDCL|USC:${serviceNo}|AMT:INR-${roundedAmount.toFixed(2)}|UNITS:${params.unitsKwh.toFixed(3)}|TIER:${params.tierId}`
-      : `SMART-METER-UPI-PREVIEW|USC:${serviceNo}|AMT:INR-${roundedAmount.toFixed(2)}|NOTE:${note}`;
+      ? `BHARAT-CONNECT-DEMO|DEV:${cleanDeviceId}|BILLER:TGSPDCL|USC:${serviceNo}|AMT:INR-${roundedAmount.toFixed(2)}|UNITS:${params.unitsKwh.toFixed(3)}|TIER:${params.tierId}`
+      : `SMART-METER-DIRECT-PAY|DEV:${cleanDeviceId}|AMT:INR-${roundedAmount.toFixed(2)}|NOTE:${note}`;
 
   return {
     payload,
@@ -69,12 +71,13 @@ export function buildPaymentQrPayload(params: {
     isDemoPreview: true,
     modeLabel:
       params.method === 'bbps_discom'
-        ? 'Bharat Connect (BBPS) Preview'
-        : 'UPI Demo Preview (Set VPA for Live Scan)',
+        ? `BBPS Direct Device (${cleanDeviceId})`
+        : `Direct Device QR (${cleanDeviceId})`,
   };
 }
 
 export function createSimulatedPaymentReceipt(params: {
+  deviceId: string;
   scope: PaymentTargetScope;
   method: PaymentMethodMode;
   amountInr: number;
@@ -84,11 +87,12 @@ export function createSimulatedPaymentReceipt(params: {
   nowMs?: number;
 }): PaymentReceiptRecord {
   const now = params.nowMs ?? Date.now();
-  const prefix = params.method === 'bbps_discom' ? 'BBPS-DEMO' : 'UPI-DEMO';
+  const prefix = params.method === 'bbps_discom' ? 'BBPS-DEV' : 'UPI-DEV';
   const suffix = String(now).slice(-6);
   return {
     id: `${prefix}-${suffix}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
     timestampIso: new Date(now).toISOString(),
+    deviceId: params.deviceId.trim() || 'PWR-HYD-1001',
     scope: params.scope,
     method: params.method,
     amountInr: Number(Math.max(0, params.amountInr).toFixed(2)),

@@ -12,6 +12,12 @@ import type {
   SimulationState,
 } from '../types/meter';
 import { createSimulatedPaymentReceipt } from '../engines/paymentEngine';
+import {
+  applyPaymentToDevice,
+  lookupDeviceBill,
+  registerNewDevice,
+  switchActiveDevice,
+} from '../engines/deviceRegistry';
 import type { TariffVerificationState } from '../types/tariff';
 import {
   calculateInstantaneousLoadW,
@@ -433,8 +439,40 @@ export function useMeterSimulation() {
     [applyMutation]
   );
 
+  const switchDevice = useCallback(
+    (deviceId: string) => {
+      applyMutation((s) => switchActiveDevice(s, deviceId));
+    },
+    [applyMutation]
+  );
+
+  const registerDevice = useCallback(
+    (params: {
+      deviceId: string;
+      label: string;
+      location?: string;
+      initialCycleKwh?: number;
+    }) => {
+      let result: { ok: boolean; error?: string } = { ok: true };
+      applyMutation((s) => {
+        const res = registerNewDevice(s, params);
+        result = { ok: res.ok, error: res.error };
+        return res.state;
+      });
+      return result;
+    },
+    [applyMutation]
+  );
+
+  const getDeviceBill = useCallback(
+    (deviceIdQuery: string) =>
+      lookupDeviceBill(stateRef.current, deviceIdQuery, datasetRef.current),
+    []
+  );
+
   const recordSimulatedPayment = useCallback(
     (params: {
+      deviceId?: string;
       scope: PaymentTargetScope;
       method: PaymentMethodMode;
       amountInr: number;
@@ -442,27 +480,26 @@ export function useMeterSimulation() {
       tierId: string;
     }) => {
       if (params.amountInr < 0.01) return null;
+      const targetDeviceId = (params.deviceId ?? stateRef.current.activeDeviceId).trim().toUpperCase();
+      const targetRecord = stateRef.current.devices[targetDeviceId];
       const receipt = createSimulatedPaymentReceipt({
+        deviceId: targetDeviceId,
         scope: params.scope,
         method: params.method,
         amountInr: params.amountInr,
         unitsAtPaymentKwh: params.unitsKwh,
         tierId: params.tierId,
-        serviceNumber: stateRef.current.settings.paymentConfig.serviceNumber,
+        serviceNumber:
+          targetRecord?.linkedServiceNo ?? stateRef.current.settings.paymentConfig.serviceNumber,
       });
 
-      applyMutation((s) => ({
-        ...s,
-        paidCycleInr:
-          params.scope === 'cycle'
-            ? (s.paidCycleInr ?? 0) + receipt.amountInr
-            : (s.paidCycleInr ?? 0) + receipt.amountInr,
-        paidTodayInr:
-          params.scope === 'today'
-            ? (s.paidTodayInr ?? 0) + receipt.amountInr
-            : s.paidTodayInr ?? 0,
-        paymentHistory: [receipt, ...(s.paymentHistory ?? [])].slice(0, 50),
-      }));
+      applyMutation((s) =>
+        applyPaymentToDevice(s, {
+          targetDeviceId,
+          scope: params.scope,
+          receipt,
+        })
+      );
       return receipt;
     },
     [applyMutation]
@@ -607,9 +644,18 @@ export function useMeterSimulation() {
     todayCostInfo.todayTotalEnergyCostInr - (state.paidTodayInr ?? 0)
   );
 
+  const deviceList = useMemo(
+    () => Object.values(state.devices ?? {}),
+    [state.devices]
+  );
+  const activeDevice = state.devices?.[state.activeDeviceId];
+
   return {
     mode,
     state,
+    activeDeviceId: state.activeDeviceId,
+    activeDevice,
+    deviceList,
     isLeaderTab,
     verification,
     isVerifyingTariff,
@@ -631,6 +677,9 @@ export function useMeterSimulation() {
     dueTodayInr,
     hardwareFeed,
     switchMode,
+    switchDevice,
+    registerDevice,
+    getDeviceBill,
     toggleAppliance,
     updateApplianceWatts,
     addCustomAppliance,

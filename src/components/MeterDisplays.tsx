@@ -7,10 +7,12 @@ import {
   QrCode,
   ShieldAlert,
 } from 'lucide-react';
-import type { HardwareFeedState } from '../types/meter';
+import type { DeviceMeterRecord, HardwareFeedState } from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
 
 interface MeterDisplaysProps {
+  activeDeviceId: string;
+  deviceList: DeviceMeterRecord[];
   todayKwh: number;
   instantLoadW: number;
   cumulativeKwh: number;
@@ -30,9 +32,12 @@ interface MeterDisplaysProps {
   hardwareFeed: HardwareFeedState;
   onOpenTariffPanel: () => void;
   onOpenPaymentModal: () => void;
+  onSwitchDevice: (deviceId: string) => void;
 }
 
 export function MeterDisplays({
+  activeDeviceId,
+  deviceList,
   todayKwh,
   instantLoadW,
   cumulativeKwh,
@@ -52,6 +57,7 @@ export function MeterDisplays({
   hardwareFeed,
   onOpenTariffPanel,
   onOpenPaymentModal,
+  onSwitchDevice,
 }: MeterDisplaysProps) {
   const isHardwareNoStream =
     hardwareFeed.dataSourceMode === 'hardware_live' && !hardwareFeed.lastPacket;
@@ -80,6 +86,18 @@ export function MeterDisplays({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <select
+              aria-label="Select active Smart Meter Device ID"
+              value={activeDeviceId}
+              onChange={(e) => onSwitchDevice(e.target.value)}
+              className="meter-digits cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-800 focus:border-emerald-500 focus:outline-none"
+            >
+              {deviceList.map((dev) => (
+                <option key={dev.deviceId} value={dev.deviceId}>
+                  {dev.deviceId} · {dev.label.split('(')[0].trim()}
+                </option>
+              ))}
+            </select>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -252,10 +270,10 @@ export function MeterDisplays({
                 type="button"
                 onClick={onOpenPaymentModal}
                 className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-emerald-700"
-                title="Open Scan & Pay UPI / Bharat Connect QR for live display cost"
+                title="Pay by Unique Device ID (UPI / Bharat Connect QR)"
               >
                 <QrCode className="h-3 w-3" />
-                <span>{dueCycleInr >= 0.01 ? `Pay ₹${dueCycleInr.toFixed(0)}` : 'Paid ✓'}</span>
+                <span>{dueCycleInr >= 0.01 ? `Pay ID (₹${dueCycleInr.toFixed(0)})` : 'Paid ✓'}</span>
               </button>
             </div>
           </div>
