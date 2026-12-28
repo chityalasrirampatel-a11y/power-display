@@ -25,18 +25,18 @@ export function SettingsDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-dialog-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div>
-            <h3 id="settings-dialog-title" className="text-base font-bold text-slate-900">
+            <h3 id="settings-dialog-title" className="text-xl font-bold text-slate-900">
               Meter, Billing Cycle &amp; Tariff Options
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-[15px] text-slate-500">
               Changes apply to the active simulation mode immediately.
             </p>
           </div>
@@ -50,10 +50,10 @@ export function SettingsDialog({
           </button>
         </div>
 
-        <div className="slim-scroll space-y-5 overflow-y-auto p-5 text-xs">
+        <div className="slim-scroll space-y-5 overflow-y-auto p-5 text-[15px]">
           {/* Connection & Billing Cycle Dates */}
           <div>
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+            <h4 className="mb-2 text-[15px] font-bold text-slate-600">
               Connection &amp; Billing Cycle (IST)
             </h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -69,7 +69,7 @@ export function SettingsDialog({
                     const v = Number(e.target.value);
                     if (Number.isFinite(v) && v >= 0.5) updateBilling({ sanctionedLoadKw: v });
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                 />
               </label>
 
@@ -87,7 +87,7 @@ export function SettingsDialog({
                       }));
                     }
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                 />
               </label>
 
@@ -105,7 +105,7 @@ export function SettingsDialog({
                       }));
                     }
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                 />
               </label>
             </div>
@@ -124,7 +124,7 @@ export function SettingsDialog({
                     const day = Math.max(1, Math.min(28, Math.round(Number(e.target.value) || 1)));
                     onUpdateSettings((prev) => ({ ...prev, billingCycleStartDay: day }));
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                 />
               </label>
 
@@ -141,7 +141,7 @@ export function SettingsDialog({
                     const v = Math.max(0, Number(e.target.value) || 0);
                     onUpdateSettings((prev) => ({ ...prev, initialMeterReadingKwh: v }));
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                 />
               </label>
             </div>
@@ -149,7 +149,7 @@ export function SettingsDialog({
 
           {/* Subsidies & Statutory Add-ons */}
           <div>
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+            <h4 className="mb-2 text-[15px] font-bold text-slate-600">
               Subsidies, Optional Tariffs &amp; Surcharges
             </h4>
             <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -164,7 +164,7 @@ export function SettingsDialog({
                   <div className="font-semibold text-slate-900">
                     Confirmed Gruha Jyothi Scheme Eligibility (&le; 200 units/month zero bill)
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-sm text-slate-500">
                     Per TGERC O.P. No. 6 of 2024: requires valid White Ration / Food Security Card +
                     Aadhaar + Praja Palana linkage. Automatically reverts to normal tariff if cycle
                     exceeds 200 kWh.
@@ -183,7 +183,7 @@ export function SettingsDialog({
                   <div className="font-semibold text-slate-900">
                     Opt-in Green Energy Tariff (+₹0.66 / kWh)
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-sm text-slate-500">
                     Section 16 of TGERC FY 2026–27 Schedule: optional ₹0.66/unit surcharge for 100%
                     renewable energy sourcing.
                   </div>
@@ -203,7 +203,7 @@ export function SettingsDialog({
                     onChange={(e) =>
                       updateBilling({ fsaPerUnit: Math.max(0, Number(e.target.value) || 0) })
                     }
-                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-lg font-semibold text-slate-900"
                   />
                 </label>
 
@@ -219,7 +219,7 @@ export function SettingsDialog({
                     />
                     <span>Include FY 22-24 True-Up Recovery</span>
                   </label>
-                  <p className="mt-1 text-[10px] text-slate-500">
+                  <p className="mt-1 text-sm text-slate-500">
                     TGERC Order 05.10.2026: ₹0.30/u (mo 1) / ₹0.50/u on 1/12th FY22-24 usage.
                   </p>
                   {settings.billingOptions.includeTrueUpRecovery && (
@@ -233,7 +233,7 @@ export function SettingsDialog({
                             trueUpMonthlyHistoricalKwh: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="meter-digits rounded border border-slate-300 px-1.5 py-1 text-xs"
+                        className="meter-digits rounded border border-slate-300 px-1.5 py-1 text-[15px]"
                         title="Historical monthly kWh quantum"
                       />
                       <input
@@ -246,7 +246,7 @@ export function SettingsDialog({
                             trueUpRatePerUnit: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="meter-digits rounded border border-slate-300 px-1.5 py-1 text-xs"
+                        className="meter-digits rounded border border-slate-300 px-1.5 py-1 text-[15px]"
                         title="True-up rate per unit (INR)"
                       />
                     </div>
@@ -258,7 +258,7 @@ export function SettingsDialog({
 
           {/* Tariff Mode Selection */}
           <div>
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+            <h4 className="mb-2 text-[15px] font-bold text-slate-600">
               Tariff Dataset Mode
             </h4>
             <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3">
@@ -277,7 +277,7 @@ export function SettingsDialog({
                 <div className="font-semibold text-slate-900">
                   Simulate Illustrative Fallback Tariff (Demo Fallback Only)
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-sm text-slate-500">
                   Explicitly switches to non-official sample rates labeled &ldquo;Illustrative
                   Fallback&rdquo; to demonstrate fallback labeling when no verified dataset is used.
                 </div>
@@ -290,7 +290,7 @@ export function SettingsDialog({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="cursor-pointer rounded-lg bg-pine-900 px-4 py-1.5 text-[15px] font-semibold text-white hover:bg-pine-950"
           >
             Done
           </button>

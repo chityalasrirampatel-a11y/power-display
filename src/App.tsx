@@ -2,7 +2,8 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { ApplianceGrid } from './components/ApplianceGrid';
 import { BillingSummaryBar, type DrawerTab } from './components/BillingSummaryBar';
 import { ConfirmationDialog } from './components/ConfirmationDialog';
-import { HeaderBar } from './components/HeaderBar';
+import { SimHero } from './components/SimHero';
+import { SiteFooter } from './components/SiteFooter';
 import { MeterDisplays } from './components/MeterDisplays';
 import { PaymentModal } from './components/PaymentModal';
 import { SiteNav, type PageView } from './components/SiteNav';
@@ -50,6 +51,7 @@ export function App() {
       ) : (
         <MeterWorkspace pageView={view} />
       )}
+      <SiteFooter />
     </>
   );
 }
@@ -142,15 +144,17 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
   }
 
   return (
-    <main className="mx-auto flex max-w-[1500px] flex-col gap-3 p-2.5 sm:p-3.5 lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
-      {/* Compact Header & Simulation Controls */}
-      <HeaderBar
+    <main>
+      <SimHero
+        title="Home dashboard"
+        intro="Everything this home is using, what it costs, and how the bill adds up."
         mode={meter.mode}
         simTimeMs={meter.state.simTimeMs}
-        msUntilReset={meter.msUntilReset}
         isPaused={meter.state.isPaused}
         speedMultiplier={meter.state.speedMultiplier}
-        isLeaderTab={meter.isLeaderTab}
+        activeDeviceId={meter.activeDeviceId}
+        deviceList={meter.deviceList}
+        onSwitchDevice={meter.switchDevice}
         onSwitchMode={meter.switchMode}
         onTogglePause={meter.togglePause}
         onSetDemoSpeed={meter.setDemoSpeed}
@@ -158,10 +162,9 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:py-10">
       {/* Primary Display 1 & Display 2 */}
       <MeterDisplays
-        activeDeviceId={meter.activeDeviceId}
-        deviceList={meter.deviceList}
         todayKwh={meter.effectiveTodayKwh}
         instantLoadW={meter.instantLoadW}
         cumulativeKwh={meter.effectiveCumulativeKwh}
@@ -180,7 +183,6 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         financialYear={meter.resolvedTariff.dataset.financialYear}
         onOpenTariffPanel={() => setActiveDrawer('tariff')}
         onOpenPaymentModal={() => setPaymentModalOpen(true)}
-        onSwitchDevice={meter.switchDevice}
       />
 
       {/* Virtual Household Appliances Workspace */}
@@ -206,6 +208,8 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         activeDrawer={activeDrawer}
         onOpenDrawer={handleDrawerToggle}
       />
+
+      </div>
 
       {/* In-Place Expandable Secondary Features Drawer */}
       <ExpandableDrawer

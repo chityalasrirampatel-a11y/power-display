@@ -25,9 +25,9 @@ export function IotReadinessTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 text-sm lg:grid-cols-2">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <h4 className="font-bold text-slate-900">Connect a real meter</h4>
+    <div className="grid grid-cols-1 gap-4 text-[15px] lg:grid-cols-2">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h4 className="text-lg font-bold text-slate-900">Connect a real meter</h4>
         <p className="mt-1.5 leading-relaxed text-slate-700">
           This dashboard only shows the simulator. A real ESP32 meter sends its readings over Wi-Fi,
           and they appear on the{' '}
@@ -42,8 +42,8 @@ export function IotReadinessTab() {
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <label htmlFor="reading-check" className="font-bold text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <label htmlFor="reading-check" className="text-lg font-bold text-slate-900">
           Check a reading from the ESP32
         </label>
         <p className="mt-1 text-slate-700">
@@ -57,7 +57,7 @@ export function IotReadinessTab() {
             setText(e.target.value);
             setResult(null);
           }}
-          className="meter-digits mt-2 w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
+          className="meter-digits mt-2 w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
         />
         {result && (
           <p
@@ -74,7 +74,7 @@ export function IotReadinessTab() {
         <button
           type="button"
           onClick={check}
-          className="mt-2.5 cursor-pointer rounded-lg bg-slate-900 px-3.5 py-1.5 font-semibold text-white hover:bg-slate-800"
+          className="mt-2.5 cursor-pointer rounded-lg bg-pine-900 px-4 py-2 font-semibold text-white hover:bg-pine-950"
         >
           Check this reading
         </button>

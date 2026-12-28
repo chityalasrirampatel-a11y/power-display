@@ -39,7 +39,7 @@ export function PayPage({ meterId }: { meterId: string | null }) {
 
   if (response?.ok) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <a
           href="#pay"
           className="mb-5 inline-flex items-center gap-1.5 py-1 font-semibold text-emerald-800 hover:underline"
@@ -70,7 +70,7 @@ export function PayPage({ meterId }: { meterId: string | null }) {
   return (
     <main>
       <section className="bg-pine-900 text-white">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-10 sm:py-16 md:grid-cols-[1.2fr_1fr]">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:py-16 md:grid-cols-[1.2fr_1fr]">
           <div>
             <h1 className="text-4xl leading-[1.05] font-bold text-balance sm:text-6xl">
               Your meter number opens your bill
@@ -119,7 +119,7 @@ export function PayPage({ meterId }: { meterId: string | null }) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
         <h2 className="text-2xl font-bold text-pine-900 sm:text-3xl">Ten homes, ten numbers</h2>
         <p className="mt-2 max-w-2xl text-lg text-slate-700">
           These are sample homes. Open any one: each number shows only that home&apos;s bill.
