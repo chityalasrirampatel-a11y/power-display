@@ -12,7 +12,9 @@
  *     in ESP32 non-volatile flash (Preferences/NVS).
  *  4. Computes exact TGSPDCL FY 2026-27 LT-I Domestic billing including non-telescopic
  *     tier re-pricing at >100 and >200 units, fixed charges, customer charges, & duty.
- *  5. Drives BOTH a 2.8" ILI9341 SPI Color TFT Display (or 20x4 I2C LCD) as the external
+ *  5. Sends each reading to the website over Wi-Fi when secrets.h exists (see
+ *     secrets.example.h). Without it the meter works offline.
+ *  6. Drives BOTH a 2.8" ILI9341 SPI Color TFT Display (or 20x4 I2C LCD) as the external
  *     Cost Display wired next to the meter.
  *
  * Required Arduino Libraries (install via Arduino IDE Library Manager):
@@ -30,6 +32,14 @@
 #include <RTClib.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
+
+#if __has_include("secrets.h")
+  #include "secrets.h"
+  #include <WiFi.h>
+  #include <esp_http_client.h>
+  #include <esp_crt_bundle.h>
+  #define USE_WIFI 1
+#endif
 
 // ======================== CONFIGURATION ========================
 // Select display type: keep TFT enabled for 2.8" color ILI9341; uncomment LCD if using 20x4 I2C
@@ -65,6 +75,12 @@ const uint16_t METER_IMP_PER_KWH = 3200;     // Standard Indian 1-phase static m
 // false = PZEM-004T v3.0 Split-Core CT (recommended primary for benchtop + consumer MCB)
 // true  = Optical LM393 Pulse Sensor over sealed meter's 3200 imp/kWh LED
 const bool USE_OPTICAL_PRIMARY = false;
+
+// Website upload. The free Neon database allows about 400 hours of use a month, and it only
+// sleeps after 5 quiet minutes. For a meter that stays on all month, use 600000 (10 minutes).
+const char* const UPLOAD_URL = "https://power-display.vercel.app/api/readings";
+const uint32_t UPLOAD_INTERVAL_MS = 30000;
+const uint32_t UPLOAD_RETRY_MS = 5000;       // Wait before trying again when the website gave no answer
 
 const uint32_t RESET_HOLD_MS = 3000;         // How long the reset button must be held
 const uint32_t DEMO_DEBOUNCE_MS = 350;       // Ignore demo button bounce for this long
@@ -275,6 +291,89 @@ void handleButtons(uint32_t nowMs) {
   resetBtnWasDown = resetDown;
 }
 
+// ======================== WI-FI & WEBSITE UPLOAD ========================
+#ifdef USE_WIFI
+const size_t PACKET_SIZE = 400;
+QueueHandle_t uploadQueue;             // Holds only the newest reading
+volatile int lastUploadStatus = 0;     // HTTP status; 0 = nothing sent yet, -1 = no answer
+volatile uint32_t lastUploadOkMs = 0;
+
+// Sending can take seconds, so it runs in its own task and never freezes the display or buttons.
+void uploadTask(void*) {
+  static char packet[PACKET_SIZE];
+  for (;;) {
+    xQueueReceive(uploadQueue, packet, portMAX_DELAY);
+
+    esp_http_client_config_t config = {};
+    config.url = UPLOAD_URL;
+    config.method = HTTP_METHOD_POST;
+    config.timeout_ms = 10000;
+    config.crt_bundle_attach = esp_crt_bundle_attach; // Checks that it is really our website
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    esp_http_client_set_header(client, "Content-Type", "application/json");
+    esp_http_client_set_header(client, "Authorization", "Bearer " DEVICE_KEY);
+    esp_http_client_set_post_field(client, packet, strlen(packet));
+    bool answered = esp_http_client_perform(client) == ESP_OK;
+    int status = answered ? esp_http_client_get_status_code(client) : -1;
+    esp_http_client_cleanup(client);
+
+    if (status == 200) lastUploadOkMs = millis();
+    lastUploadStatus = status;
+  }
+}
+
+void startWifi() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  configTime(0, 0, "pool.ntp.org", "time.google.com"); // UTC
+  uploadQueue = xQueueCreate(1, PACKET_SIZE);
+  xTaskCreatePinnedToCore(uploadTask, "upload", 10240, nullptr, 1, nullptr, 0);
+}
+
+// Keeps the DS3231 right, so midnight and the billing day happen at the correct moment.
+void syncClockFromInternet(uint32_t nowMs) {
+  static uint32_t lastSyncMs = 0;
+  const uint32_t IST_OFFSET_S = 19800;
+  if (!rtcReady || (lastSyncMs != 0 && nowMs - lastSyncMs < 3600000UL)) return;
+  time_t utc = time(nullptr);
+  if (utc < 1700000000) return; // Internet time has not arrived yet
+  lastSyncMs = nowMs;
+  rtc.adjust(DateTime((uint32_t)(utc + IST_OFFSET_S)));
+}
+
+void queueUpload(const char* packet, uint32_t nowMs) {
+  static uint32_t lastQueuedMs = 0;
+  if (WiFi.status() != WL_CONNECTED) return;
+  uint32_t waitMs = lastUploadStatus > 0 ? UPLOAD_INTERVAL_MS : UPLOAD_RETRY_MS;
+  if (lastQueuedMs != 0 && nowMs - lastQueuedMs < waitMs) return;
+  lastQueuedMs = nowMs;
+  // Save first: after a power cut the total must never be lower than what the website has.
+  saveCountersToFlash();
+  lastSaveMs = nowMs;
+  static char copy[PACKET_SIZE];
+  strlcpy(copy, packet, sizeof(copy));
+  xQueueOverwrite(uploadQueue, copy);
+}
+#endif
+
+// One short line for the bottom of the display
+void describeUpload(char* text, size_t size, uint32_t nowMs) {
+#ifdef USE_WIFI
+  int status = lastUploadStatus;
+  if (WiFi.status() != WL_CONNECTED) snprintf(text, size, "Website: no Wi-Fi");
+  else if (status == 0)   snprintf(text, size, "Website: connecting");
+  else if (status == 200) snprintf(text, size, "Website: sent %lu s ago", (unsigned long)((nowMs - lastUploadOkMs) / 1000));
+  else if (status == 400) snprintf(text, size, "Website: check the meter clock");
+  else if (status == 401) snprintf(text, size, "Website: device ID or key is wrong");
+  else if (status == 409) snprintf(text, size, "Website: total is lower than before");
+  else if (status == 503) snprintf(text, size, "Website: database not ready");
+  else                    snprintf(text, size, "Website: not reachable (%d)", status);
+#else
+  snprintf(text, size, "Website: offline mode");
+#endif
+}
+
 // ======================== DISPLAY RENDERING ========================
 void drawStaticTftFrame() {
 #ifdef USE_ILI9341_TFT
@@ -356,6 +455,10 @@ void updateDisplay(const BillResult& bill, const BillResult& priorDayBill,
                nowIst->day(), nowIst->month(),
                nowIst->hour(), nowIst->minute(), nowIst->second());
   }
+  char upload[48];
+  describeUpload(upload, sizeof(upload), millis());
+  tft.setCursor(12, 225);
+  tft.print(upload);
 #endif
 
 #ifdef USE_I2C_LCD_20X4
@@ -401,6 +504,10 @@ void setup() {
   lcd.clear();
 #endif
 
+#ifdef USE_WIFI
+  startWifi();
+#endif
+
   Serial.println("TGSPDCL Smart Meter Cost Display Booted.");
 }
 
@@ -416,6 +523,9 @@ void loop() {
     // 1. Check Midnight IST / Billing Cycle Rollover via DS3231 RTC
     DateTime nowIst;
     bool clockOk = false;
+#ifdef USE_WIFI
+    syncClockFromInternet(nowMs);
+#endif
     if (rtcReady) {
       nowIst = rtc.now();
       clockOk = nowIst.isValid();
@@ -511,19 +621,24 @@ void loop() {
     // 4. Refresh Physical Display
     updateDisplay(bill, priorBill, shownTodayKwh, shownCycleKwh, clockOk ? &nowIst : nullptr);
 
-    // 5. Emit JSON packet matching web app MeterReadingPacket interface over Serial.
+    // 5. Send the reading as JSON (MeterReadingPacket) to Serial and, with Wi-Fi, the website.
     // Always the real totals, never the demo ones. Skipped without a fresh reading or a
     // working clock, because the website must not receive guessed values.
     if (freshReading && clockOk) {
-      Serial.printf(
+      char packet[400];
+      snprintf(packet, sizeof(packet),
         "{\"deviceId\":\"%s\",\"timestamp\":\"%04d-%02d-%02dT%02d:%02d:%02d+05:30\","
         "\"voltage\":%.1f,\"current\":%.3f,\"activePowerW\":%.1f,\"powerFactor\":%.2f,"
-        "\"cumulativeKwh\":%.4f,\"cycleBillInr\":%.2f}\n",
+        "\"cumulativeKwh\":%.4f,\"cycleBillInr\":%.2f}",
         DEVICE_ID, nowIst.year(), nowIst.month(), nowIst.day(),
         nowIst.hour(), nowIst.minute(), nowIst.second(),
         measVoltage, measCurrent, measPowerW, measPF, lifetimeKwh,
         calculateTgspdclLt1Bill(cycleKwh).totalPayable
       );
+      Serial.println(packet);
+#ifdef USE_WIFI
+      queueUpload(packet, nowMs);
+#endif
     } else {
       Serial.printf("No packet: %s\n", clockOk ? "no meter reading" : "clock not ready");
     }

@@ -18,8 +18,13 @@ export function SiteFooter() {
             </a>
           </li>
           <li>
+            <a href={PAGE_HASH.real_meter} className="hover:underline">
+              Real meter
+            </a>
+          </li>
+          <li>
             <a href={PAGE_HASH.visual_demo} className="hover:underline">
-              Live meter
+              Simulator
             </a>
           </li>
           <li>

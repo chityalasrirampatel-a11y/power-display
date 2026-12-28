@@ -9,7 +9,6 @@ interface SimHeroProps {
   simTimeMs: number;
   isPaused: boolean;
   speedMultiplier: DemoSpeedMultiplier;
-  noMeterConnected?: boolean;
   activeDeviceId: string;
   deviceList: DeviceMeterRecord[];
   onSwitchDevice: (deviceId: string) => void;
@@ -30,7 +29,7 @@ const segment = (selected: boolean) =>
     selected ? 'bg-white text-pine-900' : 'text-white hover:bg-white/10'
   }`;
 
-/** The green heading band shared by the Live meter and Dashboard pages. */
+/** The green heading band shared by the Simulator and Dashboard pages. */
 export function SimHero({
   title,
   intro,
@@ -38,7 +37,6 @@ export function SimHero({
   simTimeMs,
   isPaused,
   speedMultiplier,
-  noMeterConnected = false,
   activeDeviceId,
   deviceList,
   onSwitchDevice,
@@ -136,9 +134,7 @@ export function SimHero({
           )}
         </div>
         <p className="mt-4 text-emerald-50/85">
-          {noMeterConnected
-            ? 'Actual Meter mode is on, but no meter has sent a reading.'
-            : 'Simulated home, not a real meter.'}{' '}
+          Simulated home, not a real meter.{' '}
           <span className="tabular-nums">
             {clock.dateStr}, {clock.timeStr} IST
           </span>

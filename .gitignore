@@ -6,3 +6,6 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Wi-Fi password and device key for the ESP32
+firmware/**/secrets.h

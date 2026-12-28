@@ -4,7 +4,7 @@ An interactive virtual smart electricity meter and real-time INR billing estimat
 
 > **Important Disclaimers**
 > - **Simulation & Estimates Only:** This prototype simulates virtual household appliances and calculates real-time electricity bill *estimates*, not official TGSPDCL invoices.
-> - **No Physical Hardware Connected:** No physical smart meter or mains CT sensor is connected in this prototype. See [`docs/IOT_INTEGRATION.md`](docs/IOT_INTEGRATION.md) before connecting mains metering equipment.
+> - **No Physical Hardware Connected:** The simulator needs no hardware. A real ESP32 meter can send readings to the "Real meter" page, but this has not been tested with a physical meter yet. See [`docs/IOT_INTEGRATION.md`](docs/IOT_INTEGRATION.md) before connecting mains metering equipment.
 
 ---
 
@@ -73,5 +73,5 @@ The repository includes `vercel.json` and `api/tariff-check.ts`:
 
 ## Documentation
 - Tariff verification methodology & audited schedule: [`docs/TARIFF_VERIFICATION.md`](docs/TARIFF_VERIFICATION.md)
-- Future ESP32 / REST / MQTT real-meter integration & electrical safety: [`docs/IOT_INTEGRATION.md`](docs/IOT_INTEGRATION.md)
+- Connecting a real ESP32 meter over Wi-Fi & electrical safety: [`docs/IOT_INTEGRATION.md`](docs/IOT_INTEGRATION.md)
 - Automated tests & acceptance criteria verification notes: [`docs/TESTING_NOTES.md`](docs/TESTING_NOTES.md)

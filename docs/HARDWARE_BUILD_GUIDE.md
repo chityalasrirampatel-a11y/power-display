@@ -120,6 +120,7 @@ Mount everything neatly on a **2 ft × 1.5 ft laminated plywood or acrylic board
    - Wire ESP32 + 2.8" TFT + DS3231 RTC on the breadboard using **USB 5V power only**.
    - Flash [`firmware/esp32_smart_meter/esp32_smart_meter.ino`](../firmware/esp32_smart_meter/esp32_smart_meter.ino) and confirm the display boots and updates IST time cleanly. With no units yet it shows the ₹60.00 monthly minimum (₹20 fixed + ₹40 customer charge) and `NO METER DATA`, because the PZEM only answers when its mains side is powered.
    - Set `DEVICE_ID` (same ID as on the website) and `BILLING_CYCLE_START_DAY` near the top of the sketch.
+   - The meter works offline until you add Wi-Fi. To send readings to the website, follow [Connecting a Meter](IOT_INTEGRATION.md#connecting-a-meter).
 2. **Week 2 — Wire the 230V Demo Board (Under Faculty / Lab Technician Supervision!):**
    - Mount the **16A MCB**, **HPL/L&T Digital Meter**, and **Load Switches + Bulb Holders** onto the plywood board.
    - Verify continuity & polarity (`Live -> MCB -> Meter L-IN -> Meter L-OUT -> Switches -> Loads`) with a multimeter **before** plugging in mains.

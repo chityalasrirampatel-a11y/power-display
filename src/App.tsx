@@ -9,6 +9,7 @@ import { PaymentModal } from './components/PaymentModal';
 import { SiteNav, type PageView } from './components/SiteNav';
 import { SettingsDialog } from './components/SettingsDialog';
 import { VisualDemoPage } from './components/VisualDemoPage';
+import { RealMeterPage } from './components/live/RealMeterPage';
 import { PayPage } from './components/pay/PayPage';
 import { BillingArchiveTab } from './components/panels/BillingArchiveTab';
 import { BudgetsTab } from './components/panels/BudgetsTab';
@@ -24,6 +25,7 @@ const AnalyticsTab = lazy(() =>
 );
 
 function viewFromHash(hash: string): PageView {
+  if (hash === '#meter') return 'real_meter';
   if (hash === '#demo') return 'visual_demo';
   if (hash === '#dashboard') return 'dashboard';
   return 'pay';
@@ -44,6 +46,8 @@ export function App() {
       <SiteNav current={view} />
       {view === 'pay' ? (
         <PayPage meterId={meterIdFromHash(hash)} />
+      ) : view === 'real_meter' ? (
+        <RealMeterPage />
       ) : (
         <MeterWorkspace pageView={view} />
       )}
@@ -148,9 +152,6 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         simTimeMs={meter.state.simTimeMs}
         isPaused={meter.state.isPaused}
         speedMultiplier={meter.state.speedMultiplier}
-        noMeterConnected={
-          meter.hardwareFeed.dataSourceMode === 'hardware_live' && !meter.hardwareFeed.lastPacket
-        }
         activeDeviceId={meter.activeDeviceId}
         deviceList={meter.deviceList}
         onSwitchDevice={meter.switchDevice}
@@ -180,7 +181,6 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         tariffStatusLabel={meter.resolvedTariff.statusLabel}
         datasetVersion={meter.resolvedTariff.dataset.datasetVersion}
         financialYear={meter.resolvedTariff.dataset.financialYear}
-        hardwareFeed={meter.hardwareFeed}
         onOpenTariffPanel={() => setActiveDrawer('tariff')}
         onOpenPaymentModal={() => setPaymentModalOpen(true)}
       />
@@ -189,7 +189,6 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
       <ApplianceGrid
         appliances={meter.state.appliances}
         marginalRatePerUnitInr={meter.bill.marginalRatePerUnitInr}
-        disabled={meter.hardwareFeed.dataSourceMode === 'hardware_live'}
         onToggle={meter.toggleAppliance}
         onUpdateWatts={meter.updateApplianceWatts}
         onAddCustom={meter.addCustomAppliance}
@@ -293,13 +292,7 @@ function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' })
         )}
 
         {activeDrawer === 'iot' && (
-          <IotReadinessTab
-            hardwareFeed={meter.hardwareFeed}
-            instantLoadW={meter.instantLoadW}
-            cumulativeKwh={meter.effectiveCumulativeKwh}
-            onSetDataSourceMode={meter.setDataSourceMode}
-            onIngestPacket={meter.ingestHardwarePacket}
-          />
+          <IotReadinessTab />
         )}
       </ExpandableDrawer>
 

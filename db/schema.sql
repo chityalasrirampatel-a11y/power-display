@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS meters (
   cycle_start_day    smallint NOT NULL DEFAULT 1 CHECK (cycle_start_day BETWEEN 1 AND 28),
   -- Hash of the secret the device sends with each reading. Never store the secret itself.
   device_secret_hash text,
+  -- Hash of the key the owner types to see live power and daily use.
+  view_key_hash      text,
   created_at         timestamptz NOT NULL DEFAULT now()
 );
 

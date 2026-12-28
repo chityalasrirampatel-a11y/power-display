@@ -1,4 +1,3 @@
-import type { HardwareFeedState } from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
 
 interface MeterDisplaysProps {
@@ -18,7 +17,6 @@ interface MeterDisplaysProps {
   tariffStatusLabel: string;
   datasetVersion: string;
   financialYear: string;
-  hardwareFeed: HardwareFeedState;
   onOpenTariffPanel: () => void;
   onOpenPaymentModal: () => void;
 }
@@ -40,20 +38,15 @@ export function MeterDisplays({
   tariffStatusLabel,
   datasetVersion,
   financialYear,
-  hardwareFeed,
   onOpenTariffPanel,
   onOpenPaymentModal,
 }: MeterDisplaysProps) {
-  const isHardwareNoStream =
-    hardwareFeed.dataSourceMode === 'hardware_live' && !hardwareFeed.lastPacket;
   const loadPct = Math.min(999, (instantLoadW / (Math.max(0.5, sanctionedLoadKw) * 1000)) * 100);
   const overload = instantLoadW > sanctionedLoadKw * 1000;
 
-  const status = isHardwareNoStream
-    ? 'Waiting for the meter'
-    : isPaused
-      ? 'Paused'
-      : `${activeAppliancesCount} of ${totalAppliancesCount} appliances on`;
+  const status = isPaused
+    ? 'Paused'
+    : `${activeAppliancesCount} of ${totalAppliancesCount} appliances on`;
 
   return (
     <section aria-label="Units and cost" className="grid gap-6 lg:grid-cols-2">

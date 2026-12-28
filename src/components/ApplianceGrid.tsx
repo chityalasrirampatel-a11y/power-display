@@ -21,7 +21,6 @@ import { formatDurationHms } from '../engines/timeEngine';
 interface ApplianceGridProps {
   appliances: Appliance[];
   marginalRatePerUnitInr: number;
-  disabled: boolean;
   onToggle: (id: string) => void;
   onUpdateWatts: (id: string, watts: number) => void;
   onAddCustom: (name: string, watts: number, category: ApplianceCategory) => void;
@@ -47,7 +46,6 @@ function getApplianceIcon(name: string, category: ApplianceCategory) {
 export function ApplianceGrid({
   appliances,
   marginalRatePerUnitInr,
-  disabled,
   onToggle,
   onUpdateWatts,
   onAddCustom,
@@ -87,18 +85,16 @@ export function ApplianceGrid({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            disabled={disabled}
             onClick={() => onSetAll(false)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
           >
             <Power className="h-3 w-3" />
             All Off
           </button>
           <button
             type="button"
-            disabled={disabled}
             onClick={() => setShowAddForm((prev) => !prev)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
           >
             <Plus className="h-3 w-3" />
             Add Custom
@@ -173,9 +169,8 @@ export function ApplianceGrid({
                   role="switch"
                   aria-checked={app.isOn}
                   aria-label={`Toggle ${app.name}`}
-                  disabled={disabled}
                   onClick={() => onToggle(app.id)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-emerald-500 focus:outline-none ${
                     app.isOn ? 'bg-emerald-600' : 'bg-slate-300'
                   }`}
                 >
@@ -204,7 +199,6 @@ export function ApplianceGrid({
                     {!app.isDefault && (
                       <button
                         type="button"
-                        disabled={disabled}
                         onClick={() => onRemoveCustom(app.id)}
                         className="cursor-pointer rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                         title="Remove custom appliance"
@@ -227,7 +221,6 @@ export function ApplianceGrid({
                     type="number"
                     min={1}
                     max={25000}
-                    disabled={disabled}
                     value={app.watts}
                     onChange={(e) => {
                       const val = Number(e.target.value);
