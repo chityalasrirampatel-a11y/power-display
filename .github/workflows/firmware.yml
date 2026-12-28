@@ -1,0 +1,29 @@
+name: Firmware
+
+# Checks that the ESP32 sketch still compiles whenever it changes.
+on:
+  pull_request:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 boards and libraries
+        env:
+          ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install PZEM004Tv30 RTClib "Adafruit GFX Library" "Adafruit ILI9341" "LiquidCrystal I2C"
+      - name: Compile (TFT display)
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_smart_meter
+      - name: Compile (with 20x4 LCD enabled)
+        run: |
+          sed -i 's|^// #define USE_I2C_LCD_20X4 1|#define USE_I2C_LCD_20X4 1|' firmware/esp32_smart_meter/esp32_smart_meter.ino
+          arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_smart_meter
