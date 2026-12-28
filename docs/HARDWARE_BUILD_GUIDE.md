@@ -74,8 +74,8 @@ Mount everything neatly on a **2 ft × 1.5 ft laminated plywood or acrylic board
 | **2.8" ILI9341 TFT** | `SDI(MOSI) / SCK / SDO(MISO)` | ESP32 `GPIO 23` / `GPIO 18` / `GPIO 19` | Hardware VSPI bus |
 | **DS3231 RTC** | `SDA / SCL` | ESP32 `GPIO 21` / `GPIO 22` | I2C bus (3.3 V) |
 | **LM393 Optical Sensor** | `DO` | ESP32 `GPIO 27` | Powered at **3.3 V** (`VCC = 3.3V`) |
-| **Viva Demo Button** | Switch pins | ESP32 `GPIO 13` & `GND` | Short press toggles `1 Wh = 1 kWh` slab demo |
-| **Cycle Reset Button** | Switch pins | ESP32 `GPIO 14` & `GND` | Hold >1.2 s to zero today & cycle counters |
+| **Viva Demo Button** | Switch pins | ESP32 `GPIO 13` & `GND` | Short press toggles `1 Wh = 1 kWh` slab demo. Demo units start at 0 and never change the real totals |
+| **Cycle Reset Button** | Switch pins | ESP32 `GPIO 14` & `GND` | Hold 3 s to zero today & cycle counters (only the demo counters in demo mode) |
 
 *(Optional if using 20×4 I2C LCD instead of TFT: Connect `SDA -> GPIO 21`, `SCL -> GPIO 22` via Level Shifter `HV/LV` if LCD backpack runs on `5V`.)*
 
@@ -118,7 +118,8 @@ Mount everything neatly on a **2 ft × 1.5 ft laminated plywood or acrylic board
    - Install **Arduino IDE 2.x** + **ESP32 Board Package** (`esp32 by Espressif Systems`).
    - Install Libraries: `PZEM004Tv30`, `RTClib`, `Adafruit GFX Library`, `Adafruit ILI9341`.
    - Wire ESP32 + 2.8" TFT + DS3231 RTC on the breadboard using **USB 5V power only**.
-   - Flash [`firmware/esp32_smart_meter/esp32_smart_meter.ino`](../firmware/esp32_smart_meter/esp32_smart_meter.ino) and confirm the display boots and updates IST time & ₹0.00 cleanly.
+   - Flash [`firmware/esp32_smart_meter/esp32_smart_meter.ino`](../firmware/esp32_smart_meter/esp32_smart_meter.ino) and confirm the display boots and updates IST time cleanly. With no units yet it shows the ₹60.00 monthly minimum (₹20 fixed + ₹40 customer charge) and `NO METER DATA`, because the PZEM only answers when its mains side is powered.
+   - Set `DEVICE_ID` (same ID as on the website) and `BILLING_CYCLE_START_DAY` near the top of the sketch.
 2. **Week 2 — Wire the 230V Demo Board (Under Faculty / Lab Technician Supervision!):**
    - Mount the **16A MCB**, **HPL/L&T Digital Meter**, and **Load Switches + Bulb Holders** onto the plywood board.
    - Verify continuity & polarity (`Live -> MCB -> Meter L-IN -> Meter L-OUT -> Switches -> Loads`) with a multimeter **before** plugging in mains.

@@ -46,7 +46,7 @@
 #define PZEM_TX_PIN      17   // Connect via 3.3V->5V Logic Level Converter to PZEM RX
 #define OPTICAL_IMP_PIN  27   // LM393 Optical Pulse Sensor DO pin (powered at 3.3V!)
 #define VIVA_DEMO_BTN    13   // Tactile pushbutton (to GND) toggles 1x Real vs Viva Demo Scale
-#define CYCLE_RESET_BTN  14   // Hold 3 sec (to GND) resets billing cycle / demo counters
+#define CYCLE_RESET_BTN  14   // Hold 3 sec (to GND) resets today & cycle (or only the demo counters in demo mode)
 
 // ILI9341 SPI TFT Pins (Hardware VSPI on ESP32)
 #define TFT_CS    5
@@ -55,6 +55,8 @@
 // Note: MOSI = GPIO 23, SCK = GPIO 18, MISO = GPIO 19, LED/BL = 3.3V
 
 // Meter & Connection Settings
+const char* const DEVICE_ID = "PWR-HYD-1001"; // Must match this meter's Unique Device ID on the website
+const int BILLING_CYCLE_START_DAY = 1;       // Day of month (1-28) your billing cycle starts
 const float SANCTIONED_LOAD_KW = 2.0f;       // Household sanctioned load (kW)
 const float ELECTRICITY_DUTY_PER_UNIT = 0.06f; // Rs 0.06/kWh (Telangana Electricity Duty Act)
 const uint16_t METER_IMP_PER_KWH = 3200;     // Standard Indian 1-phase static meter constant
@@ -63,6 +65,11 @@ const uint16_t METER_IMP_PER_KWH = 3200;     // Standard Indian 1-phase static m
 // false = PZEM-004T v3.0 Split-Core CT (recommended primary for benchtop + consumer MCB)
 // true  = Optical LM393 Pulse Sensor over sealed meter's 3200 imp/kWh LED
 const bool USE_OPTICAL_PRIMARY = false;
+
+const uint32_t RESET_HOLD_MS = 3000;         // How long the reset button must be held
+const uint32_t DEMO_DEBOUNCE_MS = 350;       // Ignore demo button bounce for this long
+const uint8_t MAX_FAILED_READS = 3;          // Failed PZEM reads in a row before showing "no data"
+const uint32_t OPTICAL_TIMEOUT_US = 300000000UL; // No pulse for 5 min (< ~4 W at 3200 imp/kWh) = 0 W
 
 // ======================== GLOBAL OBJECTS ========================
 HardwareSerial pzemSerial(2);
@@ -82,19 +89,30 @@ double todayKwh = 0.0;
 double lastRawPzemKwh = -1.0;
 uint32_t lastProcessedPulses = 0;
 
-int lastSavedDay = -1;
-int lastSavedMonth = -1;
+int32_t lastSavedDate = -1;  // Last IST date seen, as YYYYMMDD
+int32_t lastSavedCycle = -1; // Billing cycle that date belongs to (see billingCycleId)
 bool rtcReady = false;
-bool vivaDemoScale = false; // When true, 1 measured Wh = 1 simulated kWh for viva slab demo!
+
+// Viva demo: 1 measured Wh = 1 simulated kWh. These counters start at zero each time the
+// demo is switched on and are never saved, so the real totals above stay correct.
+bool vivaDemoScale = false;
+double demoTodayKwh = 0.0;
+double demoCycleKwh = 0.0;
 
 float measVoltage = 0.0f;
 float measCurrent = 0.0f;
 float measPowerW  = 0.0f;
 float measPF      = 0.0f;
+uint8_t failedReads = 0;
+bool sensorOnline = false;
 
 uint32_t lastDisplayMs = 0;
 uint32_t lastSaveMs = 0;
-uint32_t btnDebounceMs = 0;
+uint32_t demoBtnMs = 0;
+bool demoBtnWasDown = false;
+uint32_t resetBtnDownMs = 0;
+bool resetBtnWasDown = false;
+bool resetDone = false;
 
 // ======================== TARIFF STRUCT & LOGIC ========================
 struct BillResult {
@@ -181,8 +199,8 @@ void saveCountersToFlash() {
   prefs.putDouble("cycleKwh", cycleKwh);
   prefs.putDouble("todayKwh", todayKwh);
   prefs.putDouble("lastPzem", lastRawPzemKwh);
-  prefs.putInt("lastDay", lastSavedDay);
-  prefs.putInt("lastMonth", lastSavedMonth);
+  prefs.putInt("lastDate", lastSavedDate);
+  prefs.putInt("lastCycle", lastSavedCycle);
   prefs.end();
 }
 
@@ -192,9 +210,69 @@ void loadCountersFromFlash() {
   cycleKwh       = prefs.getDouble("cycleKwh", 0.0);
   todayKwh       = prefs.getDouble("todayKwh", 0.0);
   lastRawPzemKwh = prefs.getDouble("lastPzem", -1.0);
-  lastSavedDay   = prefs.getInt("lastDay", -1);
-  lastSavedMonth = prefs.getInt("lastMonth", -1);
+  lastSavedDate  = prefs.getInt("lastDate", -1);
+  lastSavedCycle = prefs.getInt("lastCycle", -1);
   prefs.end();
+}
+
+// ======================== CLOCK & BILLING CYCLE ========================
+int32_t dateNumber(const DateTime& d) {
+  return (int32_t)d.year() * 10000 + d.month() * 100 + d.day();
+}
+
+// Counts billing cycles, so it goes up by one on each BILLING_CYCLE_START_DAY.
+int32_t billingCycleId(const DateTime& d) {
+  int32_t id = (int32_t)d.year() * 12 + d.month();
+  return d.day() < BILLING_CYCLE_START_DAY ? id - 1 : id;
+}
+
+void rollOverCounters(const DateTime& nowIst) {
+  int32_t today = dateNumber(nowIst);
+  int32_t cycle = billingCycleId(nowIst);
+  if (lastSavedDate != -1) {
+    // Same day, or the clock went backwards (e.g. RTC battery replaced): keep the units.
+    if (today <= lastSavedDate) return;
+    todayKwh = 0.0;
+    if (cycle != lastSavedCycle) cycleKwh = 0.0;
+  }
+  lastSavedDate = today;
+  lastSavedCycle = cycle;
+  saveCountersToFlash();
+}
+
+// ======================== BUTTONS ========================
+void handleButtons(uint32_t nowMs) {
+  // Demo button: one press switches the viva demo on or off
+  bool demoDown = digitalRead(VIVA_DEMO_BTN) == LOW;
+  if (demoDown && !demoBtnWasDown && nowMs - demoBtnMs > DEMO_DEBOUNCE_MS) {
+    demoBtnMs = nowMs;
+    vivaDemoScale = !vivaDemoScale;
+    demoTodayKwh = 0.0;
+    demoCycleKwh = 0.0;
+    Serial.printf("Viva Demo Scale mode: %s\n", vivaDemoScale ? "ON (1Wh=1kWh)" : "OFF (1x Real)");
+  }
+  demoBtnWasDown = demoDown;
+
+  // Reset button: acts once, only after being held for RESET_HOLD_MS
+  bool resetDown = digitalRead(CYCLE_RESET_BTN) == LOW;
+  if (!resetDown) {
+    resetDone = false;
+  } else if (!resetBtnWasDown) {
+    resetBtnDownMs = nowMs;
+  } else if (!resetDone && nowMs - resetBtnDownMs >= RESET_HOLD_MS) {
+    resetDone = true;
+    if (vivaDemoScale) {
+      demoTodayKwh = 0.0;
+      demoCycleKwh = 0.0;
+      Serial.println("Demo counters reset.");
+    } else {
+      todayKwh = 0.0;
+      cycleKwh = 0.0;
+      saveCountersToFlash();
+      Serial.println("Today & Cycle counters reset.");
+    }
+  }
+  resetBtnWasDown = resetDown;
 }
 
 // ======================== DISPLAY RENDERING ========================
@@ -213,11 +291,12 @@ void drawStaticTftFrame() {
 #endif
 }
 
-void updateDisplay(const BillResult& bill, const BillResult& priorDayBill, const DateTime* nowIst) {
-  double todayCost = (todayKwh <= 0.0)
+void updateDisplay(const BillResult& bill, const BillResult& priorDayBill,
+                   double shownTodayKwh, double shownCycleKwh, const DateTime* nowIst) {
+  double todayCost = (shownTodayKwh <= 0.0)
       ? 0.0
       : (bill.energyCharges + bill.dutyCharges) - (priorDayBill.energyCharges + priorDayBill.dutyCharges);
-  if (todayCost < 0.0) todayCost = todayKwh * bill.marginalRate;
+  if (todayCost < 0.0) todayCost = shownTodayKwh * bill.marginalRate;
 
 #ifdef USE_ILI9341_TFT
   // Clear dynamic regions cleanly
@@ -250,16 +329,21 @@ void updateDisplay(const BillResult& bill, const BillResult& priorDayBill, const
   tft.setTextSize(2);
   tft.setTextColor(0x87FF);
   tft.setCursor(12, 138);
-  tft.printf("Units: %.3f kWh", cycleKwh);
+  tft.printf("Units: %.3f kWh", shownCycleKwh);
 
   tft.setTextSize(1);
   tft.setTextColor(ILI9341_WHITE);
   tft.setCursor(12, 165);
-  tft.printf("Today: %.3f u  |  Life: %.3f u", todayKwh, lifetimeKwh);
+  tft.printf("Today: %.3f u  |  Life: %.3f u", shownTodayKwh, lifetimeKwh);
 
   tft.setCursor(12, 182);
-  tft.printf("Load: %.1f W  |  %.1f V  |  %.2f A  PF %.2f",
-             measPowerW, measVoltage, measCurrent, measPF);
+  if (sensorOnline) {
+    tft.printf("Load: %.1f W  |  %.1f V  |  %.2f A  PF %.2f",
+               measPowerW, measVoltage, measCurrent, measPF);
+  } else {
+    tft.setTextColor(0xFD20); // Amber
+    tft.print("NO METER DATA - check sensor & mains");
+  }
 
   // Region 3: Tier & Clock Status
   tft.setTextSize(1);
@@ -276,7 +360,8 @@ void updateDisplay(const BillResult& bill, const BillResult& priorDayBill, const
 
 #ifdef USE_I2C_LCD_20X4
   lcd.setCursor(0, 0);
-  lcd.printf("U:%.3fkWh %4.0fW     ", cycleKwh, measPowerW);
+  if (sensorOnline) lcd.printf("U:%.3fkWh %4.0fW     ", shownCycleKwh, measPowerW);
+  else              lcd.printf("%-20s", "NO METER DATA");
   lcd.setCursor(0, 1);
   lcd.printf("Today: Rs%7.2f    ", todayCost);
   lcd.setCursor(0, 2);
@@ -322,21 +407,7 @@ void setup() {
 void loop() {
   uint32_t nowMs = millis();
 
-  // Check Viva Demo Scale toggle button (GPIO 13)
-  if (digitalRead(VIVA_DEMO_BTN) == LOW && nowMs - btnDebounceMs > 350) {
-    btnDebounceMs = nowMs;
-    vivaDemoScale = !vivaDemoScale;
-    Serial.printf("Viva Demo Scale mode: %s\n", vivaDemoScale ? "ON (1Wh=1kWh)" : "OFF (1x Real)");
-  }
-
-  // Check Reset button (GPIO 14)
-  if (digitalRead(CYCLE_RESET_BTN) == LOW && nowMs - btnDebounceMs > 1200) {
-    btnDebounceMs = nowMs;
-    todayKwh = 0.0;
-    cycleKwh = 0.0;
-    saveCountersToFlash();
-    Serial.println("Today & Cycle counters reset.");
-  }
+  handleButtons(nowMs);
 
   // Update every 1,000 ms
   if (nowMs - lastDisplayMs >= 1000) {
@@ -344,26 +415,16 @@ void loop() {
 
     // 1. Check Midnight IST / Billing Cycle Rollover via DS3231 RTC
     DateTime nowIst;
+    bool clockOk = false;
     if (rtcReady) {
       nowIst = rtc.now();
-      if (lastSavedDay == -1) {
-        lastSavedDay = nowIst.day();
-        lastSavedMonth = nowIst.month();
-      } else if (nowIst.day() != lastSavedDay) {
-        // Midnight IST crossed -> reset ONLY today's counter
-        todayKwh = 0.0;
-        lastSavedDay = nowIst.day();
-        if (nowIst.month() != lastSavedMonth) {
-          // New billing month -> reset monthly cycle counter, preserve lifetimeKwh
-          cycleKwh = 0.0;
-          lastSavedMonth = nowIst.month();
-        }
-        saveCountersToFlash();
-      }
+      clockOk = nowIst.isValid();
+      if (clockOk) rollOverCounters(nowIst);
     }
 
     // 2. Read Energy Delta from PZEM-004T or Optical IMP LED
     double deltaKwh = 0.0;
+    bool freshReading = false; // True only if the sensor answered in this pass
 
     if (!USE_OPTICAL_PRIMARY) {
       float v = pzem.voltage();
@@ -372,10 +433,19 @@ void loop() {
       float e = pzem.energy();
       float pf = pzem.pf();
 
-      if (!isnan(v)) measVoltage = v;
-      if (!isnan(c)) measCurrent = c;
-      if (!isnan(p)) measPowerW  = p;
-      if (!isnan(pf)) measPF     = pf;
+      freshReading = !isnan(v) && !isnan(c) && !isnan(p) && !isnan(e) && !isnan(pf);
+      if (freshReading) {
+        measVoltage = v;
+        measCurrent = c;
+        measPowerW  = p;
+        measPF      = pf;
+        failedReads = 0;
+        sensorOnline = true;
+      } else if (failedReads < MAX_FAILED_READS && ++failedReads == MAX_FAILED_READS) {
+        // Do not leave old readings on screen as if they were live
+        measVoltage = measCurrent = measPowerW = measPF = 0.0f;
+        sensorOnline = false;
+      }
 
       if (!isnan(e)) {
         if (lastRawPzemKwh < 0.0) {
@@ -393,44 +463,70 @@ void loop() {
       noInterrupts();
       uint32_t pulses = opticalPulseCount;
       uint32_t periodUs = pulsePeriodMicros;
+      uint32_t sincePulseUs = micros() - lastPulseMicros;
+      if (periodUs > 0 && sincePulseUs >= OPTICAL_TIMEOUT_US) {
+        // Forget the old pulse so the next one starts a new measurement
+        pulsePeriodMicros = 0;
+        lastPulseMicros = 0;
+        periodUs = 0;
+      }
       interrupts();
 
       uint32_t newPulses = pulses - lastProcessedPulses;
       lastProcessedPulses = pulses;
       deltaKwh = (double)newPulses / (double)METER_IMP_PER_KWH;
 
-      if (periodUs > 0 && (micros() - lastPulseMicros) < 15000000UL) {
-        measPowerW = 3600000000.0f / ((float)METER_IMP_PER_KWH * (float)periodUs);
-        measVoltage = 230.0f;
-        measCurrent = measPowerW / 230.0f;
-        measPF = 1.0f;
+      // The LED gives energy only: voltage and power factor are assumed, not measured.
+      measVoltage = 230.0f;
+      measPF = 1.0f;
+      if (periodUs > 0) {
+        // 1 kWh = 3.6e12 W*us. If the next pulse is late, the load has dropped, so let the
+        // reading fall with the wait instead of holding the old value.
+        uint32_t intervalUs = max(periodUs, sincePulseUs);
+        measPowerW = 3.6e12f / ((float)METER_IMP_PER_KWH * (float)intervalUs);
       } else {
         measPowerW = 0.0f;
-        measCurrent = 0.0f;
+      }
+      measCurrent = measPowerW / measVoltage;
+      freshReading = true;
+      sensorOnline = true;
+    }
+
+    if (deltaKwh > 0.0) {
+      todayKwh += deltaKwh;
+      cycleKwh += deltaKwh;
+      lifetimeKwh += deltaKwh;
+      if (vivaDemoScale) {
+        demoTodayKwh += deltaKwh * 1000.0;
+        demoCycleKwh += deltaKwh * 1000.0;
       }
     }
 
-    // Apply optional Viva Demo Scale (1 measured Wh = 1 simulated kWh -> 1000x faster demo!)
-    double effectiveDelta = vivaDemoScale ? (deltaKwh * 1000.0) : deltaKwh;
-    if (effectiveDelta > 0.0) {
-      todayKwh += effectiveDelta;
-      cycleKwh += effectiveDelta;
-      lifetimeKwh += effectiveDelta;
-    }
-
-    // 3. Calculate TGSPDCL LT-I Domestic Billing
-    BillResult bill = calculateTgspdclLt1Bill(cycleKwh);
-    BillResult priorBill = calculateTgspdclLt1Bill(max(0.0, cycleKwh - todayKwh));
+    // 3. Calculate TGSPDCL LT-I Domestic Billing for the counters on screen
+    double shownTodayKwh = vivaDemoScale ? demoTodayKwh : todayKwh;
+    double shownCycleKwh = vivaDemoScale ? demoCycleKwh : cycleKwh;
+    BillResult bill = calculateTgspdclLt1Bill(shownCycleKwh);
+    BillResult priorBill = calculateTgspdclLt1Bill(max(0.0, shownCycleKwh - shownTodayKwh));
 
     // 4. Refresh Physical Display
-    updateDisplay(bill, priorBill, rtcReady ? &nowIst : nullptr);
+    updateDisplay(bill, priorBill, shownTodayKwh, shownCycleKwh, clockOk ? &nowIst : nullptr);
 
-    // 5. Emit JSON packet matching web app MeterReadingPacket interface over Serial
-    Serial.printf(
-      "{\"deviceId\":\"ESP32-HYD-LT1-001\",\"voltage\":%.1f,\"current\":%.3f,"
-      "\"activePowerW\":%.1f,\"powerFactor\":%.2f,\"cumulativeKwh\":%.4f,\"cycleBillInr\":%.2f}\n",
-      measVoltage, measCurrent, measPowerW, measPF, lifetimeKwh, bill.totalPayable
-    );
+    // 5. Emit JSON packet matching web app MeterReadingPacket interface over Serial.
+    // Always the real totals, never the demo ones. Skipped without a fresh reading or a
+    // working clock, because the website must not receive guessed values.
+    if (freshReading && clockOk) {
+      Serial.printf(
+        "{\"deviceId\":\"%s\",\"timestamp\":\"%04d-%02d-%02dT%02d:%02d:%02d+05:30\","
+        "\"voltage\":%.1f,\"current\":%.3f,\"activePowerW\":%.1f,\"powerFactor\":%.2f,"
+        "\"cumulativeKwh\":%.4f,\"cycleBillInr\":%.2f}\n",
+        DEVICE_ID, nowIst.year(), nowIst.month(), nowIst.day(),
+        nowIst.hour(), nowIst.minute(), nowIst.second(),
+        measVoltage, measCurrent, measPowerW, measPF, lifetimeKwh,
+        calculateTgspdclLt1Bill(cycleKwh).totalPayable
+      );
+    } else {
+      Serial.printf("No packet: %s\n", clockOk ? "no meter reading" : "clock not ready");
+    }
 
     // 6. Save to NVS Flash every 30 seconds
     if (nowMs - lastSaveMs >= 30000) {
