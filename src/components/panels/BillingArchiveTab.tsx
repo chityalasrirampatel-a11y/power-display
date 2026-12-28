@@ -37,7 +37,7 @@ export function BillingArchiveTab({
   const hasRepricingShift = Math.abs(reconciliation.totalRepricingDifferenceInr) >= 0.01;
 
   return (
-    <div className="space-y-5 text-xs">
+    <div className="space-y-5 text-[15px]">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-amber-900">
         <div className="flex items-center gap-2 font-semibold">
           <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
@@ -53,12 +53,12 @@ export function BillingArchiveTab({
 
       {/* Two-Column Breakdown & Projection */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-lg font-bold text-slate-900">
               Current Cycle Itemized Estimate ({cycleStartDateIst} → {cycleEndDateIst})
             </h4>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-bold text-emerald-800">
               {bill.tierId}
             </span>
           </div>
@@ -137,33 +137,33 @@ export function BillingArchiveTab({
               </div>
             )}
 
-            <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-slate-900">
+            <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2.5 text-lg font-bold text-slate-900">
               <span>Estimated Total Payable</span>
-              <span className="meter-digits text-base text-emerald-700">
+              <span className="meter-digits text-xl text-emerald-700">
                 ₹{bill.totalPayableInr.toFixed(2)}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4">
           <div>
-            <h4 className="mb-3 text-sm font-bold text-slate-900">
+            <h4 className="mb-3 text-lg font-bold text-slate-900">
               End-of-Cycle Projection &amp; Threshold Status
             </h4>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <div className="text-[11px] font-semibold text-slate-500">Projected Cycle Units</div>
+                <div className="text-sm font-semibold text-slate-500">Projected Cycle Units</div>
                 <div className="meter-digits mt-1 text-xl font-bold text-slate-900">
-                  {projectedUnits.toFixed(1)} <span className="text-xs font-medium">kWh</span>
+                  {projectedUnits.toFixed(1)} <span className="text-[15px] font-medium">kWh</span>
                 </div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <div className="text-[11px] font-semibold text-slate-500">Projected Final Bill</div>
+                <div className="text-sm font-semibold text-slate-500">Projected Final Bill</div>
                 <div className="meter-digits mt-1 text-xl font-bold text-emerald-700">
                   ₹{projectedBill.totalPayableInr.toFixed(2)}
                 </div>
-                <div className="text-[11px] text-slate-500">Projected tier: {projectedBill.tierId}</div>
+                <div className="text-sm text-slate-500">Projected tier: {projectedBill.tierId}</div>
               </div>
             </div>
 
@@ -176,7 +176,7 @@ export function BillingArchiveTab({
                   </span>
                   )
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-600">{bill.nextThresholdLabel}</div>
+                <div className="mt-0.5 text-sm text-slate-600">{bill.nextThresholdLabel}</div>
               </div>
             )}
           </div>
@@ -186,7 +186,7 @@ export function BillingArchiveTab({
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               <span>Daily-to-Cycle Energy Reconciliation</span>
             </div>
-            <p className="mt-1 text-[11px] text-slate-600">
+            <p className="mt-1 text-sm text-slate-600">
               {hasRepricingShift
                 ? `Crossing a tariff threshold/rate adjustment shifted daily allocations by ₹${reconciliation.totalRepricingDifferenceInr.toFixed(2)}. Daily energy costs below are reconciled proportionally so their sum matches the cycle energy+duty charge (₹${reconciliation.totalReconciledInr.toFixed(2)}).`
                 : `Daily energy+duty allocations match the authoritative cycle variable charge (₹${reconciliation.totalReconciledInr.toFixed(2)}) with zero discrepancy.`}
@@ -196,14 +196,14 @@ export function BillingArchiveTab({
       </div>
 
       {/* Daily IST Archive & Reconciled Cost Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <h4 className="mb-2.5 text-sm font-bold text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h4 className="mb-2.5 text-lg font-bold text-slate-900">
           Daily IST Consumption &amp; Reconciled Cost Ledger (Current Cycle)
         </h4>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 text-sm text-slate-500">
                 <th className="py-2 pr-3">IST Date</th>
                 <th className="py-2 pr-3 text-right">Consumed (kWh)</th>
                 <th className="py-2 pr-3 text-right">Initial Marginal (₹)</th>
@@ -217,7 +217,7 @@ export function BillingArchiveTab({
                   <td className="meter-digits py-2 pr-3 font-semibold text-slate-800">
                     {row.dateIst}
                     {idx === reconciliation.allocations.length - 1 && (
-                      <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                      <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-sm font-bold text-emerald-800">
                         LIVE TODAY
                       </span>
                     )}
@@ -250,14 +250,14 @@ export function BillingArchiveTab({
 
       {/* Closed Billing Cycles Archive */}
       {cycleHistory.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <h4 className="mb-2.5 text-sm font-bold text-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h4 className="mb-2.5 text-lg font-bold text-slate-900">
             Archived Billing Cycles ({cycleHistory.length})
           </h4>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 text-sm text-slate-500">
                   <th className="py-2 pr-3">Period (IST)</th>
                   <th className="py-2 pr-3">Tier</th>
                   <th className="py-2 pr-3 text-right">Units (kWh)</th>

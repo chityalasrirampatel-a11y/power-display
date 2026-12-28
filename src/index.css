@@ -5,22 +5,26 @@
   --color-pine-900: #0f3527;
   --color-pine-950: #0a1f18;
   --color-lcd: #c8ddb4;
+  --color-canvas: #f4f7f4;
+
+  /* Greys carry a little of the brand green so every page reads as one site. */
+  --color-slate-50: #f7f9f7;
+  --color-slate-100: #edf2ee;
+  --color-slate-200: #dbe4dd;
+  --color-slate-300: #c0cdc4;
+  --color-slate-400: #8c9d92;
+  --color-slate-500: #5b6e63;
+  --color-slate-600: #4a5d52;
+  --color-slate-700: #374a3f;
+  --color-slate-800: #1f3a2d;
+  --color-slate-900: #0f3527;
 }
 
 @layer base {
-  :root {
-    --bg-canvas: #f6f8f7;
-    --surface-card: #ffffff;
-    --ink-navy: #0f172a;
-    --ink-slate: #334155;
-    --emerald-accent: #059669;
-    --amber-warn: #d97706;
-  }
-
   html,
   body {
-    background-color: var(--bg-canvas);
-    color: var(--ink-navy);
+    background-color: var(--color-canvas);
+    color: var(--color-pine-950);
     font-family: var(--font-sans);
   }
 }
@@ -95,10 +99,10 @@
 }
 
 .slim-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c0cdc4;
   border-radius: 9999px;
 }
 
 .slim-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8c9d92;
 }

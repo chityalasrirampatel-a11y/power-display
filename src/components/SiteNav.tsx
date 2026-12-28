@@ -17,7 +17,7 @@ const LINKS: Array<{ view: PageView; label: string }> = [
 export function SiteNav({ current }: { current: PageView }) {
   return (
     <nav aria-label="Main" className="h-14 border-b border-pine-900/10 bg-white">
-      <div className="mx-auto flex h-full max-w-[1500px] items-center justify-between gap-3 px-3 sm:px-5">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4">
         <a href={PAGE_HASH.pay} className="flex items-center gap-2 text-pine-900">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pine-900 text-lcd">
             <Zap className="h-4 w-4" aria-hidden="true" />
