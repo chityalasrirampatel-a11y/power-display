@@ -120,13 +120,13 @@ export function AnalyticsTab({
   );
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 text-[15px]">
       {/* Granularity Selector + Time-Series Chart */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="text-sm font-bold text-slate-900">Consumption Profile (kWh)</h4>
-            <p className="text-[11px] text-slate-500">
+            <h4 className="text-lg font-bold text-slate-900">Consumption Profile (kWh)</h4>
+            <p className="text-sm text-slate-500">
               Driven directly by live simulated/archived meter history in IST.
             </p>
           </div>
@@ -136,9 +136,9 @@ export function AnalyticsTab({
                 key={g}
                 type="button"
                 onClick={() => setGranularity(g)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-[15px] font-semibold capitalize transition ${
                   granularity === g
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-pine-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -151,9 +151,9 @@ export function AnalyticsTab({
         <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={timeSeriesData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#475569' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#DBE4DD" />
+              <XAxis dataKey="label" tick={{ fontSize: 13, fill: '#4A5D52' }} />
+              <YAxis tick={{ fontSize: 13, fill: '#4A5D52' }} />
               <Tooltip
                 formatter={(value, name) =>
                   name === 'cost' ? [`₹${Number(value).toFixed(2)}`, 'Est. Cost'] : [`${Number(value).toFixed(3)} kWh`, 'Units']
@@ -167,10 +167,10 @@ export function AnalyticsTab({
 
       {/* Appliance Breakdown + Insights */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2">
           <div className="mb-3 flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-emerald-600" />
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-lg font-bold text-slate-900">
               Appliance-Wise Cycle Consumption (kWh) &amp; Cost
             </h4>
           </div>
@@ -181,13 +181,14 @@ export function AnalyticsTab({
                 layout="vertical"
                 margin={{ top: 4, right: 20, left: 30, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#DBE4DD" />
+                <XAxis type="number" tick={{ fontSize: 13, fill: '#4A5D52' }} />
                 <YAxis
                   type="category"
                   dataKey="name"
-                  width={110}
-                  tick={{ fontSize: 11, fill: '#0F172A' }}
+                  width={120}
+                  interval={0}
+                  tick={{ fontSize: 13, fill: '#0F3527' }}
                 />
                 <Tooltip
                   formatter={(val, name) =>
@@ -196,26 +197,26 @@ export function AnalyticsTab({
                       : [`${Number(val).toFixed(3)} kWh`, 'Cycle Units']
                   }
                 />
-                <Bar dataKey="kwh" fill="#0F172A" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="kwh" fill="#0f3527" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/45 p-4">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/45 p-4">
           <div className="mb-2.5 flex items-center gap-2">
             <Lightbulb className="h-4 w-4 text-emerald-700" />
-            <h4 className="text-sm font-bold text-slate-900">Energy Saving Suggestions</h4>
+            <h4 className="text-lg font-bold text-slate-900">Energy Saving Suggestions</h4>
           </div>
           {insights.highestAppliance ? (
             <div className="mb-3 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="text-[11px] font-semibold uppercase text-slate-500">
+              <div className="text-sm font-semibold text-slate-500">
                 Highest Consumer (Cycle)
               </div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+              <div className="mt-0.5 text-lg font-bold text-slate-900">
                 {insights.highestAppliance.name}
               </div>
-              <div className="meter-digits text-xs font-semibold text-emerald-700">
+              <div className="meter-digits text-[15px] font-semibold text-emerald-700">
                 {insights.highestAppliance.cycleKwh.toFixed(3)} kWh (
                 {insights.topSharePercent.toFixed(0)}% share)
               </div>
@@ -226,10 +227,10 @@ export function AnalyticsTab({
             </div>
           )}
 
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-700">
+          <ul className="space-y-2 text-[15px] leading-relaxed text-slate-700">
             {insights.suggestions.map((tip, i) => (
               <li key={i} className="flex gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-pine-900" />
                 <span>{tip}</span>
               </li>
             ))}

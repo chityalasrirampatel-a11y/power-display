@@ -55,13 +55,13 @@ export function IotReadinessTab({
   };
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 text-[15px]">
       {/* Safety & Non-Hardware Disclosure */}
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
         <div className="flex items-start gap-2.5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div className="space-y-1">
-            <div className="text-sm font-bold">
+            <div className="text-lg font-bold">
               Prototype Notice: No Physical Hardware Connected
             </div>
             <p className="leading-relaxed">
@@ -78,11 +78,11 @@ export function IotReadinessTab({
       </div>
 
       {/* Mode Switcher */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-bold text-slate-900">Telemetry Source Adapter</h4>
-            <p className="text-[11px] text-slate-500">
+            <h4 className="text-lg font-bold text-slate-900">Telemetry Source Adapter</h4>
+            <p className="text-sm text-slate-500">
               In Actual Hardware Feed mode, the virtual appliance engine stops and NEVER fabricates
               offline consumption.
             </p>
@@ -91,9 +91,9 @@ export function IotReadinessTab({
             <button
               type="button"
               onClick={() => onSetDataSourceMode('simulated')}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-[15px] font-semibold transition ${
                 hardwareFeed.dataSourceMode === 'simulated'
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-pine-900 text-white'
                   : 'text-slate-700 hover:text-slate-900'
               }`}
             >
@@ -102,7 +102,7 @@ export function IotReadinessTab({
             <button
               type="button"
               onClick={() => onSetDataSourceMode('hardware_live')}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-[15px] font-semibold transition ${
                 hardwareFeed.dataSourceMode === 'hardware_live'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-700 hover:text-slate-900'
@@ -115,20 +115,20 @@ export function IotReadinessTab({
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Connection</div>
+            <div className="text-sm font-semibold text-slate-500">Connection</div>
             <div className="mt-0.5 flex items-center gap-1.5 font-bold text-slate-900">
               <Radio className="h-3.5 w-3.5 text-amber-600" />
               <span>{hardwareFeed.connected ? 'Connected' : 'Disconnected (No Hardware)'}</span>
             </div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Target Endpoint</div>
+            <div className="text-sm font-semibold text-slate-500">Target Endpoint</div>
             <div className="meter-digits mt-0.5 truncate font-semibold text-slate-800">
               {hardwareFeed.endpointUrl}
             </div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Last Telemetry</div>
+            <div className="text-sm font-semibold text-slate-500">Last Telemetry</div>
             <div className="meter-digits mt-0.5 font-semibold text-slate-800">
               {hardwareFeed.lastPacket
                 ? `${hardwareFeed.lastPacket.activePowerW} W · ${hardwareFeed.lastPacket.voltage} V · PF ${hardwareFeed.lastPacket.powerFactor}`
@@ -140,14 +140,14 @@ export function IotReadinessTab({
 
       {/* Packet Schema & Payload Validator */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="mb-2 flex items-center gap-2">
             <Cpu className="h-4 w-4 text-emerald-600" />
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-lg font-bold text-slate-900">
               Standardized IoT MeterReadingPacket Interface
             </h4>
           </div>
-          <pre className="meter-digits overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-3 text-[11px] leading-relaxed text-emerald-300">
+          <pre className="meter-digits overflow-x-auto rounded-lg border border-slate-200 bg-pine-950 p-3 text-sm leading-relaxed text-emerald-300">
 {`export interface MeterReadingPacket {
   deviceId: string;       // e.g. "ESP32-HYD-LT1-001"
   timestamp: string;      // ISO-8601 UTC/IST timestamp
@@ -161,15 +161,15 @@ export function IotReadinessTab({
           </pre>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-lg font-bold text-slate-900">
               Validate / Test Telemetry Ingestion
             </h4>
             <button
               type="button"
               onClick={handleLoadSample}
-              className="cursor-pointer text-[11px] font-semibold text-emerald-700 hover:underline"
+              className="cursor-pointer text-sm font-semibold text-emerald-700 hover:underline"
             >
               Load Fresh ESP32 Sample
             </button>
@@ -178,16 +178,16 @@ export function IotReadinessTab({
             rows={7}
             value={payloadText}
             onChange={(e) => setPayloadText(e.target.value)}
-            className="meter-digits w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-[11px] text-slate-900 focus:border-emerald-500 focus:outline-none"
+            className="meter-digits w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
           />
 
           {hardwareFeed.validationError && (
-            <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800">
+            <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
               Validation Error: {hardwareFeed.validationError}
             </div>
           )}
           {feedback && (
-            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800">
+            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span>{feedback}</span>
             </div>
@@ -197,7 +197,7 @@ export function IotReadinessTab({
             <button
               type="button"
               onClick={handleIngest}
-              className="cursor-pointer rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              className="cursor-pointer rounded-lg bg-slate-900 px-3.5 py-1.5 text-[15px] font-semibold text-white hover:bg-pine-950"
             >
               Validate &amp; Test Packet
             </button>

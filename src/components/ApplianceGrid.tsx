@@ -70,17 +70,17 @@ export function ApplianceGrid({
 
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white p-3 shadow-xs"
+      className="rounded-2xl border border-pine-900/15 bg-white p-5 sm:p-6"
       aria-label="Virtual Household Appliances"
     >
       {/* Toolbar */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Household Appliances ({appliances.length})
+          <h2 className="text-xl font-bold text-pine-900">
+            Appliances
           </h2>
-          <span className="hidden text-xs text-slate-500 sm:inline">
-            Toggle switches or edit wattage (W) for instant load &amp; cost updates
+          <span className="hidden text-[15px] text-slate-500 sm:inline">
+            Switch one on, or change its watts
           </span>
         </div>
 
@@ -89,7 +89,7 @@ export function ApplianceGrid({
             type="button"
             disabled={disabled}
             onClick={() => onSetAll(false)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Power className="h-3 w-3" />
             All Off
@@ -98,7 +98,7 @@ export function ApplianceGrid({
             type="button"
             disabled={disabled}
             onClick={() => setShowAddForm((prev) => !prev)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3 w-3" />
             Add Custom
@@ -118,7 +118,7 @@ export function ApplianceGrid({
             onChange={(e) => setCustomName(e.target.value)}
             placeholder="Appliance name (e.g. Microwave)"
             maxLength={36}
-            className="min-w-[160px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+            className="min-w-[160px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[15px] font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
             required
           />
           <div className="flex items-center gap-1">
@@ -128,22 +128,22 @@ export function ApplianceGrid({
               max={25000}
               value={customWatts}
               onChange={(e) => setCustomWatts(e.target.value)}
-              className="meter-digits w-20 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+              className="meter-digits w-20 rounded-md border border-slate-300 bg-white px-2 py-1 text-[15px] font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
               aria-label="Custom appliance wattage"
               required
             />
-            <span className="text-xs font-semibold text-slate-600">W</span>
+            <span className="text-[15px] font-semibold text-slate-600">W</span>
           </div>
           <button
             type="submit"
-            className="cursor-pointer rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="cursor-pointer rounded-md bg-pine-900 px-3 py-1 text-[15px] font-semibold text-white hover:bg-pine-950"
           >
             Add &amp; Turn On
           </button>
           <button
             type="button"
             onClick={() => setShowAddForm(false)}
-            className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/70"
+            className="cursor-pointer rounded-md px-2 py-1 text-[15px] font-medium text-slate-600 hover:bg-slate-200/70"
           >
             Cancel
           </button>
@@ -151,7 +151,7 @@ export function ApplianceGrid({
       )}
 
       {/* Appliance Grid */}
-      <div className="slim-scroll grid flex-1 grid-cols-1 gap-2 overflow-y-auto pr-0.5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {appliances.map((app) => {
           const Icon = getApplianceIcon(app.name, app.category);
           const estTodayCost = app.todayKwh * marginalRatePerUnitInr;
@@ -160,7 +160,7 @@ export function ApplianceGrid({
             <div
               key={app.id}
               data-testid={`appliance-card-${app.id}`}
-              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition ${
+              className={`flex flex-col gap-2 rounded-lg border px-3 py-2.5 transition sm:flex-row sm:items-center sm:justify-between ${
                 app.isOn
                   ? 'border-emerald-300 bg-emerald-50/40'
                   : 'border-slate-200 bg-slate-50/50'
@@ -180,7 +180,7 @@ export function ApplianceGrid({
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
                       app.isOn ? 'translate-x-4.5' : 'translate-x-0.5'
                     }`}
                   />
@@ -198,7 +198,7 @@ export function ApplianceGrid({
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
-                    <span className="truncate text-xs font-semibold text-slate-900 sm:text-[13px]">
+                    <span className="truncate text-base font-semibold text-pine-900">
                       {app.name}
                     </span>
                     {!app.isDefault && (
@@ -214,14 +214,14 @@ export function ApplianceGrid({
                       </button>
                     )}
                   </div>
-                  <div className="meter-digits text-[11px] text-slate-500">
-                    Run: {formatDurationHms(app.todayRuntimeMs)}
+                  <div className="meter-digits text-sm text-slate-500">
+                    On for {formatDurationHms(app.todayRuntimeMs)}
                   </div>
                 </div>
               </div>
 
               {/* Right: Editable Watts + Today kWh + Est Cost */}
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex shrink-0 items-center justify-between gap-2.5">
                 <label className="flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5">
                   <input
                     type="number"
@@ -236,16 +236,16 @@ export function ApplianceGrid({
                       }
                     }}
                     aria-label={`${app.name} wattage in Watts`}
-                    className="meter-digits w-12 bg-transparent text-right text-xs font-semibold text-slate-900 focus:outline-none"
+                    className="meter-digits w-16 bg-transparent text-right text-[15px] font-semibold text-slate-900 focus:outline-none"
                   />
-                  <span className="text-[10px] font-bold text-slate-500">W</span>
+                  <span className="text-sm font-bold text-slate-500">W</span>
                 </label>
 
                 <div className="min-w-[82px] text-right leading-tight">
-                  <div className="meter-digits text-xs font-semibold text-slate-900">
-                    {app.todayKwh.toFixed(3)} <span className="text-[10px] text-slate-500">kWh</span>
+                  <div className="meter-digits text-[15px] font-semibold text-slate-900">
+                    {app.todayKwh.toFixed(3)} <span className="text-sm text-slate-500">kWh</span>
                   </div>
-                  <div className="meter-digits text-[11px] font-semibold text-emerald-700">
+                  <div className="meter-digits text-sm font-semibold text-emerald-700">
                     ₹{estTodayCost.toFixed(2)}
                   </div>
                 </div>

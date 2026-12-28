@@ -21,7 +21,7 @@ An interactive virtual smart electricity meter and real-time INR billing estimat
 - **Single-Screen Responsive Dashboard (`src/App.tsx`):**
   - **Display 1 (`MeterDisplays.tsx`):** Today's consumed units (`kWh`), instantaneous total load (`W` and `%` of sanctioned kW), and cumulative meter reading (`kWh`).
   - **Display 2 (`MeterDisplays.tsx`):** Today's estimated energy cost (`INR`), estimated billing-cycle total (`INR`), and applicable tariff tier + verification status.
-  - **Header (`HeaderBar.tsx`):** Live `Asia/Kolkata` (IST) simulation clock, midnight reset countdown, `Real-Time` vs `Accelerated Demo` (`1× / 60× / 600× / 3,600×`), Pause/Resume, and confirmation-guarded Reset.
+  - **Header (`SimHero.tsx`):** Live `Asia/Kolkata` (IST) simulation clock, `Real-Time` vs `Accelerated Demo` (`1× / 60× / 600× / 3,600×`), Pause/Resume, and confirmation-guarded Reset.
   - **Appliances (`ApplianceGrid.tsx`):** All 10 default household appliances with ON/OFF switches, editable wattage (`W`), live runtime (`HH:MM:SS`), today `kWh`, today cost (`₹`), plus custom appliance creation/removal.
   - **Billing Summary & In-Place Drawers (`BillingSummaryBar.tsx`, `ExpandableDrawer.tsx`):** Cycle totals, projected final bill, threshold progress, and expandable panels for Bill & Daily Archive, Recharts Analytics & Energy Tips, Tariff Verification & Manual Overrides, Budgets & Alerts, CSV/PDF Export, and IoT Hardware Readiness.
 - **Timestamp-Based Energy Engine (`src/engines/energyEngine.ts` & `src/engines/timeEngine.ts`):**

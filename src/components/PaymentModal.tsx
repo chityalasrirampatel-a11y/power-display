@@ -136,7 +136,7 @@ export function PaymentModal({
     QRCode.toDataURL(qrInfo.payload, {
       width: 210,
       margin: 1,
-      color: { dark: '#0F172A', light: '#FFFFFF' },
+      color: { dark: '#0A1F18', light: '#FFFFFF' },
     })
       .then((url) => {
         if (!cancelled) setQrUrl(url);
@@ -206,25 +206,24 @@ export function PaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/60 p-3"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-canvas">
         {/* Header */}
         <div className="flex items-center justify-between rounded-t-2xl border-b border-slate-200 bg-white px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-pine-900 text-white">
               <QrCode className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="payment-modal-title" className="text-base font-bold text-slate-900">
-                Pay by Unique Device Number (No Meter-Reader Paper Slip Needed)
+              <h3 id="payment-modal-title" className="text-xl font-bold text-slate-900">
+                Pay by meter number
               </h3>
-              <p className="text-xs text-slate-500">
-                Like PhonePe&apos;s Service Number lookup — enter your Smart Meter&apos;s Device ID
-                to fetch its live units &amp; pay directly.
+              <p className="text-[15px] text-slate-500">
+                Demo payment for the simulated homes. No money moves.
               </p>
             </div>
           </div>
@@ -238,24 +237,24 @@ export function PaymentModal({
           </button>
         </div>
 
-        <div className="slim-scroll space-y-4 overflow-y-auto p-5 text-xs">
+        <div className="slim-scroll space-y-4 overflow-y-auto p-5 text-[15px]">
           {/* PhonePe-Style Unique Device ID Fetch Bar */}
-          <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-xs">
+          <div className="rounded-2xl border border-emerald-200 bg-white p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="device-lookup-input"
-                className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900"
+                className="flex items-center gap-1.5 text-[15px] font-bold text-emerald-900"
               >
                 <Cpu className="h-4 w-4 text-emerald-600" />
-                <span>Step 1 · Enter Unique Device Number</span>
+                <span>Meter number</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowAddDevice((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
               >
                 <Plus className="h-3 w-3" />
-                <span>Register New Device</span>
+                <span>Add a meter</span>
               </button>
             </div>
 
@@ -266,26 +265,26 @@ export function PaymentModal({
                 value={deviceQuery}
                 onChange={(e) => setDeviceQuery(e.target.value)}
                 placeholder="Enter Device ID (e.g. PWR-HYD-1001)"
-                className="meter-digits min-w-[210px] flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold uppercase text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                className="meter-digits min-w-[210px] flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-lg font-bold uppercase text-slate-900 focus:border-pine-900 focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-[15px] font-bold text-white hover:bg-pine-950"
               >
                 <Search className="h-3.5 w-3.5" />
-                <span>Fetch Device Bill</span>
+                <span>Show bill</span>
               </button>
             </form>
 
             {lookupError && (
-              <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800">
+              <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
                 {lookupError}
               </div>
             )}
 
             {/* Quick Select Registered Devices */}
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-500">Your Devices:</span>
+              <span className="text-sm font-semibold text-slate-500">Homes:</span>
               {deviceList.map((dev) => {
                 const snap = lookupDeviceBill(dev.deviceId);
                 const selected = resolvedDeviceId === dev.deviceId;
@@ -294,23 +293,22 @@ export function PaymentModal({
                     key={dev.deviceId}
                     type="button"
                     onClick={() => handleQuickSelectDevice(dev.deviceId)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold transition ${
                       selected
-                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        ? 'border-pine-900 bg-pine-900 text-white'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
                     }`}
                   >
                     <span className="meter-digits font-bold">{dev.deviceId}</span>
                     <span className={selected ? 'text-emerald-100' : 'text-slate-500'}>
-                      · {dev.label.split('(')[0].trim()} (₹
-                      {snap ? snap.dueCycleInr.toFixed(0) : '0'})
+                      ₹{snap ? snap.dueCycleInr.toFixed(0) : '0'}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Inline Register New Device Form */}
+            {/* Inline Add a meter Form */}
             {showAddDevice && (
               <form
                 onSubmit={handleRegisterSubmit}
@@ -321,7 +319,7 @@ export function PaymentModal({
                   value={newDevId}
                   onChange={(e) => setNewDevId(e.target.value)}
                   placeholder="ID e.g. PWR-HYD-1011"
-                  className="meter-digits rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase text-slate-900"
+                  className="meter-digits rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-bold uppercase text-slate-900"
                   required
                 />
                 <input
@@ -329,7 +327,7 @@ export function PaymentModal({
                   value={newDevLabel}
                   onChange={(e) => setNewDevLabel(e.target.value)}
                   placeholder="Room / Floor name"
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                  className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-medium text-slate-900"
                   required
                 />
                 <input
@@ -339,16 +337,16 @@ export function PaymentModal({
                   value={newDevKwh}
                   onChange={(e) => setNewDevKwh(e.target.value)}
                   placeholder="Initial kWh"
-                  className="meter-digits rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                  className="meter-digits rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-900"
                 />
                 <button
                   type="submit"
-                  className="cursor-pointer rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  className="cursor-pointer rounded bg-pine-900 px-3 py-1.5 text-[15px] font-bold text-white hover:bg-pine-950"
                 >
                   Add Device
                 </button>
                 {addError && (
-                  <div className="col-span-full text-[11px] font-semibold text-rose-700">
+                  <div className="col-span-full text-sm font-semibold text-rose-700">
                     {addError}
                   </div>
                 )}
@@ -358,15 +356,15 @@ export function PaymentModal({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Left Column: Fetched Device Bill + Scannable QR */}
-            <div className="flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
               {targetSnapshot && (
                 <div className="mb-3 w-full rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="meter-digits text-sm font-extrabold text-slate-900">
+                      <div className="meter-digits text-lg font-extrabold text-slate-900">
                         {targetSnapshot.device.deviceId}
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-600">
+                      <div className="text-sm font-semibold text-slate-600">
                         {targetSnapshot.device.label}
                       </div>
                     </div>
@@ -374,18 +372,18 @@ export function PaymentModal({
                       <button
                         type="button"
                         onClick={() => onSwitchActiveDevice(targetSnapshot.device.deviceId)}
-                        className="cursor-pointer rounded border border-emerald-300 bg-white px-2 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-50"
+                        className="cursor-pointer rounded border border-emerald-300 bg-white px-2 py-1 text-sm font-bold text-emerald-800 hover:bg-emerald-50"
                       >
                         Show on Meter
                       </button>
                     ) : (
-                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-sm font-bold text-emerald-800">
                         Active on Meter
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-2 grid grid-cols-3 gap-2 border-t border-slate-200 pt-2 text-[11px]">
+                  <div className="mt-2 grid grid-cols-3 gap-2 border-t border-slate-200 pt-2 text-sm">
                     <div>
                       <span className="text-slate-500">Live Units</span>
                       <div className="meter-digits font-bold text-slate-900">
@@ -414,9 +412,9 @@ export function PaymentModal({
                       setScope('cycle');
                       onUpdatePaymentConfig({ defaultScope: 'cycle' });
                     }}
-                    className={`cursor-pointer rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                    className={`cursor-pointer rounded-md px-2 py-1.5 text-[15px] font-semibold transition ${
                       scope === 'cycle'
-                        ? 'bg-white text-slate-900 shadow-xs'
+                        ? 'bg-white text-slate-900'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -428,9 +426,9 @@ export function PaymentModal({
                       setScope('today');
                       onUpdatePaymentConfig({ defaultScope: 'today' });
                     }}
-                    className={`cursor-pointer rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                    className={`cursor-pointer rounded-md px-2 py-1.5 text-[15px] font-semibold transition ${
                       scope === 'today'
-                        ? 'bg-white text-slate-900 shadow-xs'
+                        ? 'bg-white text-slate-900'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -442,9 +440,9 @@ export function PaymentModal({
                   <button
                     type="button"
                     onClick={() => setMethod('upi_qr')}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[15px] font-semibold transition ${
                       method === 'upi_qr'
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                        ? 'border-pine-900 bg-emerald-50 text-emerald-900'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -454,9 +452,9 @@ export function PaymentModal({
                   <button
                     type="button"
                     onClick={() => setMethod('bbps_discom')}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[15px] font-semibold transition ${
                       method === 'bbps_discom'
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                        ? 'border-pine-900 bg-emerald-50 text-emerald-900'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -468,7 +466,7 @@ export function PaymentModal({
 
               {/* Scannable QR Display */}
               <div className="my-3.5 flex flex-col items-center">
-                <div className="rounded-xl border-2 border-slate-200 bg-white p-2.5 shadow-xs">
+                <div className="rounded-2xl border-2 border-slate-200 bg-white p-2.5">
                   {qrUrl ? (
                     <img
                       src={qrUrl}
@@ -483,20 +481,20 @@ export function PaymentModal({
                 </div>
 
                 <div className="mt-2 text-center">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="text-sm font-semibold text-slate-500">
                     Payable for {resolvedDeviceId}
                   </div>
                   <div className="meter-digits text-2xl font-bold text-slate-900">
                     ₹{qrInfo.amountInr.toFixed(2)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-sm text-slate-500">
                     Gross {scope === 'cycle' ? 'Cycle' : 'Today'}: ₹{activeGrossAmount.toFixed(2)}{' '}
                     · {activeUnits.toFixed(3)} kWh
                   </div>
                 </div>
 
                 <span
-                  className={`mt-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                  className={`mt-1.5 rounded-full border px-2.5 py-0.5 text-sm font-bold ${
                     qrInfo.isLiveUpiVpa
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                       : 'border-amber-200 bg-amber-50 text-amber-900'
@@ -510,7 +508,7 @@ export function PaymentModal({
                 {qrInfo.isLiveUpiVpa && qrInfo.payable && (
                   <a
                     href={qrInfo.payload}
-                    className="block w-full rounded-lg border border-emerald-600 bg-emerald-50 py-2 text-center text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                    className="block w-full rounded-lg border border-pine-900 bg-emerald-50 py-2 text-center text-[15px] font-bold text-emerald-800 hover:bg-emerald-100"
                   >
                     Open in PhonePe / GPay / UPI App
                   </a>
@@ -520,7 +518,7 @@ export function PaymentModal({
                   type="button"
                   disabled={!qrInfo.payable}
                   onClick={handleConfirmDemoPay}
-                  className="w-full cursor-pointer rounded-lg bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="w-full cursor-pointer rounded-lg bg-pine-900 py-2.5 text-[15px] font-bold text-white transition hover:bg-pine-950 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   {qrInfo.payable
                     ? `Make demo payment of ₹${qrInfo.amountInr.toFixed(2)} for ${resolvedDeviceId}`
@@ -528,14 +526,14 @@ export function PaymentModal({
                 </button>
 
                 {lastReceipt && (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-[11px] text-emerald-900">
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-sm text-emerald-900">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
                       <div className="font-bold">
                         Demo payment of ₹{lastReceipt.amountInr.toFixed(2)} for{' '}
                         {lastReceipt.deviceId}. No money moved.
                       </div>
-                      <div className="meter-digits text-[10px]">Ref: {lastReceipt.id}</div>
+                      <div className="meter-digits text-sm">Ref: {lastReceipt.id}</div>
                     </div>
                   </div>
                 )}
@@ -544,7 +542,7 @@ export function PaymentModal({
 
             {/* Right Column: Configuration, Disclosure & Multi-Device Receipts */}
             <div className="space-y-3.5">
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] text-amber-950">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-950">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   <div>
@@ -559,23 +557,23 @@ export function PaymentModal({
                 </div>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5">
+              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
                 <h4 className="font-bold text-slate-900">UPI / DISCOM Configuration</h4>
 
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-slate-600">
+                  <span className="text-sm font-semibold text-slate-600">
                     Linked TGSPDCL Service No. (for BBPS Mapping)
                   </span>
                   <input
                     type="text"
                     value={targetSnapshot?.device.linkedServiceNo ?? paymentConfig.serviceNumber}
                     onChange={(e) => onUpdatePaymentConfig({ serviceNumber: e.target.value })}
-                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[15px] font-semibold text-slate-900"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-slate-600">
+                  <span className="text-sm font-semibold text-slate-600">
                     Direct Sub-Meter / Landlord UPI ID (VPA, e.g. <code>merchant@okicici</code>)
                   </span>
                   <input
@@ -583,36 +581,36 @@ export function PaymentModal({
                     value={paymentConfig.payeeUpiId}
                     onChange={(e) => onUpdatePaymentConfig({ payeeUpiId: e.target.value })}
                     placeholder="Optional: enter valid UPI ID for real phone scan"
-                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                    className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[15px] font-semibold text-slate-900"
                   />
                   {paymentConfig.payeeUpiId.trim() !== '' && !hasValidVpa && (
-                    <span className="mt-0.5 block text-[10px] font-semibold text-rose-600">
+                    <span className="mt-0.5 block text-sm font-semibold text-rose-600">
                       Enter a valid UPI ID format like name@bank
                     </span>
                   )}
                 </label>
 
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-slate-600">
+                  <span className="text-sm font-semibold text-slate-600">
                     Payee Display Name
                   </span>
                   <input
                     type="text"
                     value={paymentConfig.payeeName}
                     onChange={(e) => onUpdatePaymentConfig({ payeeName: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[15px] font-semibold text-slate-900"
                   />
                 </label>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
                 <div className="mb-2 flex items-center gap-1.5 font-bold text-slate-900">
                   <ReceiptText className="h-4 w-4 text-emerald-600" />
                   <span>Device Payment Receipts ({paymentHistory.length})</span>
                 </div>
 
                 {paymentHistory.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-sm text-slate-500">
                     No device payments recorded yet. Pick a Device ID above (e.g.{' '}
                     <code>PWR-HYD-1002</code>) and pay to test.
                   </p>
@@ -625,12 +623,12 @@ export function PaymentModal({
                       >
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-800">
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-sm font-bold text-slate-800">
                               {r.deviceId}
                             </span>
                             <span className="meter-digits font-bold text-slate-800">{r.id}</span>
                           </div>
-                          <div className="mt-0.5 text-[10px] text-slate-500">
+                          <div className="mt-0.5 text-sm text-slate-500">
                             {r.scope.toUpperCase()} · {r.unitsAtPaymentKwh.toFixed(2)} kWh ·{' '}
                             {new Date(r.timestampIso).toLocaleTimeString('en-IN', {
                               timeZone: 'Asia/Kolkata',

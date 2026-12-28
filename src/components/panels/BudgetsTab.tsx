@@ -58,21 +58,21 @@ export function BudgetsTab({
   ];
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 text-[15px]">
       {/* Editable Budget Progress Cards */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         {cards.map((c) => {
           const pct = c.limit > 0 ? Math.min(100, (c.current / c.limit) * 100) : 0;
           const rawPct = c.limit > 0 ? (c.current / c.limit) * 100 : 0;
           const barColor =
-            rawPct >= 100 ? 'bg-rose-600' : rawPct >= 80 ? 'bg-amber-500' : 'bg-emerald-600';
+            rawPct >= 100 ? 'bg-rose-600' : rawPct >= 80 ? 'bg-amber-500' : 'bg-pine-900';
 
           return (
-            <div key={c.title} className="rounded-xl border border-slate-200 bg-white p-4">
+            <div key={c.title} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-slate-900">{c.title}</h4>
+                <h4 className="text-lg font-bold text-slate-900">{c.title}</h4>
                 <span
-                  className={`meter-digits rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  className={`meter-digits rounded-full px-2 py-0.5 text-sm font-bold ${
                     rawPct >= 100
                       ? 'bg-rose-100 text-rose-800'
                       : rawPct >= 80
@@ -96,7 +96,7 @@ export function BudgetsTab({
               </div>
 
               <label className="mt-3 block">
-                <span className="text-[11px] font-semibold text-slate-600">
+                <span className="text-sm font-semibold text-slate-600">
                   Target Limit ({c.unit})
                 </span>
                 <input
@@ -108,7 +108,7 @@ export function BudgetsTab({
                     const val = Number(e.target.value);
                     if (Number.isFinite(val) && val > 0) c.onChange(val);
                   }}
-                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                  className="meter-digits mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[15px] font-semibold text-slate-900"
                 />
               </label>
             </div>
@@ -117,12 +117,12 @@ export function BudgetsTab({
       </div>
 
       {/* Active Alerts List */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h4 className="text-sm font-bold text-slate-900">
+          <h4 className="text-lg font-bold text-slate-900">
             Active Alerts &amp; Overrun Monitors ({alerts.length})
           </h4>
-          <span className="meter-digits text-[11px] font-semibold text-slate-500">
+          <span className="meter-digits text-sm font-semibold text-slate-500">
             Projected final bill: ₹{projectedBill.totalPayableInr.toFixed(2)}
           </span>
         </div>
@@ -154,10 +154,10 @@ export function BudgetsTab({
                   )}
                   <div>
                     <div className="font-bold">{alert.title}</div>
-                    <div className="mt-0.5 text-[11px] opacity-90">{alert.detail}</div>
+                    <div className="mt-0.5 text-sm opacity-90">{alert.detail}</div>
                   </div>
                 </div>
-                <span className="meter-digits shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold">
+                <span className="meter-digits shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-sm font-bold">
                   {alert.metricTag}
                 </span>
               </div>
