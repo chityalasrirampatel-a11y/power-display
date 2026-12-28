@@ -5,6 +5,7 @@ import type {
   SimulationSettings,
   SimulationState,
 } from '../types/meter';
+import { SAMPLE_HOMES } from '../data/sampleHomes';
 import { OFFICIAL_TGSPDCL_DATASET, createDefaultManualOverrides } from '../engines/tariffEngine';
 import { computeBillingCycleRange, getIstDateString } from '../engines/timeEngine';
 
@@ -89,7 +90,7 @@ export function createDefaultDevices(): Record<string, DeviceMeterRecord> {
           : { ...a, isOn: false }
   );
 
-  return {
+  const devices: Record<string, DeviceMeterRecord> = {
     'PWR-HYD-1001': {
       deviceId: 'PWR-HYD-1001',
       label: 'Home Main Meter (Ground Floor)',
@@ -139,6 +140,28 @@ export function createDefaultDevices(): Record<string, DeviceMeterRecord> {
       cycleHistory: [],
     },
   };
+
+  // The other sample homes start from the same units as the bill lookup page.
+  for (const home of SAMPLE_HOMES) {
+    if (devices[home.meterId]) continue;
+    devices[home.meterId] = {
+      deviceId: home.meterId,
+      label: home.label,
+      location: `${home.area} · Sample home`,
+      linkedServiceNo: `SAMPLE-${home.meterId}`,
+      appliances: createDefaultAppliances(),
+      todayKwh: 0,
+      todayMarginalEnergyCostInr: 0,
+      todayHourlyKwh: Array<number>(24).fill(0),
+      cycleKwh: home.unitsThisCycle,
+      lifetimeKwh: home.meterReadingKwh,
+      paidCycleInr: 0,
+      paidTodayInr: 0,
+      dailyHistory: [],
+      cycleHistory: [],
+    };
+  }
+  return devices;
 }
 
 export function createInitialSimulationState(

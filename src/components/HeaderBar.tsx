@@ -1,5 +1,4 @@
 import {
-  Cable,
   Clock,
   Pause,
   Play,
@@ -24,7 +23,6 @@ interface HeaderBarProps {
   onSetDemoSpeed: (speed: DemoSpeedMultiplier) => void;
   onRequestReset: () => void;
   onOpenSettings: () => void;
-  onOpenVisualDemo: () => void;
 }
 
 const DEMO_SPEEDS: DemoSpeedMultiplier[] = [1, 60, 600, 3600];
@@ -42,7 +40,6 @@ export function HeaderBar({
   onSetDemoSpeed,
   onRequestReset,
   onOpenSettings,
-  onOpenVisualDemo,
 }: HeaderBarProps) {
   const clock = formatIstClock(simTimeMs);
   const resetCountdown = formatDurationHms(msUntilReset);
@@ -191,16 +188,6 @@ export function HeaderBar({
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>{mode === 'demo' ? 'Reset Demo' : 'Reset'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenVisualDemo}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
-          title="Open simplified wired Visual Concept Demo"
-        >
-          <Cable className="h-3.5 w-3.5" />
-          <span>Visual Demo</span>
         </button>
 
         <button

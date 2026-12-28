@@ -9,7 +9,6 @@ import {
   Flame,
   IndianRupee,
   Laptop,
-  LayoutDashboard,
   Lightbulb,
   Pause,
   Play,
@@ -36,6 +35,7 @@ import type {
   SimulationMode,
 } from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
+import { meterBillUrl } from '../engines/meterBill';
 import { buildPaymentQrPayload } from '../engines/paymentEngine';
 import { formatIstClock } from '../engines/timeEngine';
 
@@ -65,7 +65,6 @@ interface VisualDemoPageProps {
   onSetDemoSpeed: (speed: DemoSpeedMultiplier) => void;
   onTogglePause: () => void;
   onRequestReset: () => void;
-  onOpenDashboard: () => void;
   onOpenPaymentModal: () => void;
   onRecordPayment: (params: {
     deviceId?: string;
@@ -135,7 +134,6 @@ export function VisualDemoPage({
   onSetDemoSpeed,
   onTogglePause,
   onRequestReset,
-  onOpenDashboard,
   onOpenPaymentModal,
   onRecordPayment,
 }: VisualDemoPageProps) {
@@ -168,9 +166,14 @@ export function VisualDemoPage({
     [activeDeviceId, inlineAmountDue, inlineUnits, bill.tierId, payScope, paymentConfig]
   );
 
+  // Without a UPI ID there is nothing to pay into, so the code opens this home's bill page instead.
+  const inlineQrTarget = inlineQrInfo.isLiveUpiVpa
+    ? inlineQrInfo.payload
+    : meterBillUrl(activeDeviceId, window.location.origin);
+
   useEffect(() => {
     let cancelled = false;
-    QRCode.toDataURL(inlineQrInfo.payload, {
+    QRCode.toDataURL(inlineQrTarget, {
       width: 112,
       margin: 1,
       color: { dark: '#0F172A', light: '#FFFFFF' },
@@ -184,7 +187,7 @@ export function VisualDemoPage({
     return () => {
       cancelled = true;
     };
-  }, [inlineQrInfo.payload]);
+  }, [inlineQrTarget]);
 
   const clock = formatIstClock(simTimeMs);
   const activeCount = appliances.filter((a) => a.isOn).length;
@@ -285,7 +288,7 @@ export function VisualDemoPage({
   const isDataFlowing = !isPaused;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1500px] flex-col gap-3 bg-[#F6F8F7] p-2.5 sm:p-4 lg:h-screen lg:overflow-hidden">
+    <div className="mx-auto flex max-w-[1500px] flex-col gap-3 bg-[#F6F8F7] p-2.5 sm:p-4 lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
       {/* Compact Presentation Control Bar */}
       <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs">
         <div className="flex items-center gap-2.5">
@@ -295,7 +298,7 @@ export function VisualDemoPage({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-sm font-bold text-slate-900 sm:text-base">
-                Smart Electricity Meter — Live Interactive Demo
+                Live meter demo
               </h1>
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
                 {mode === 'demo' ? `Demo ${speedMultiplier.toLocaleString()}×` : 'Real-Time 1×'}
@@ -372,14 +375,6 @@ export function VisualDemoPage({
             <span>Reset</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenDashboard}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Full Dashboard &amp; Analytics</span>
-          </button>
         </div>
       </header>
 
@@ -588,7 +583,7 @@ export function VisualDemoPage({
         </div>
 
         {/* Spacer column 1 for left wires on desktop */}
-        <div className="hidden lg:flex lg:items-end lg:justify-center lg:self-center">
+        <div className="relative z-10 hidden lg:flex lg:items-end lg:justify-center lg:self-center">
           <span className="rounded-full border border-slate-200 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs">
             AC Load →
           </span>
@@ -639,24 +634,20 @@ export function VisualDemoPage({
                   {activeDeviceId}
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                <span className="text-[9px] font-bold uppercase text-slate-500">Device:</span>
-                {deviceList.map((dev) => (
-                  <button
-                    key={dev.deviceId}
-                    type="button"
-                    onClick={() => onSwitchDevice(dev.deviceId)}
-                    className={`meter-digits cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-bold transition ${
-                      dev.deviceId === activeDeviceId
-                        ? 'bg-emerald-600 text-white'
-                        : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                    title={dev.label}
-                  >
-                    {dev.deviceId.replace('PWR-HYD-', '#')}
-                  </button>
-                ))}
-              </div>
+              <label className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600">
+                Show home
+                <select
+                  value={activeDeviceId}
+                  onChange={(e) => onSwitchDevice(e.target.value)}
+                  className="meter-digits min-w-0 flex-1 cursor-pointer rounded border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-800"
+                >
+                  {deviceList.map((dev) => (
+                    <option key={dev.deviceId} value={dev.deviceId}>
+                      {dev.deviceId}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             {/* Physical Meter Recessed Backlit LCD Screen */}
@@ -751,7 +742,7 @@ export function VisualDemoPage({
         </div>
 
         {/* Spacer column 2 for meter -> cost wire on desktop */}
-        <div className="hidden lg:flex lg:items-center lg:justify-center">
+        <div className="relative z-10 hidden lg:flex lg:items-center lg:justify-center">
           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 shadow-xs">
             Units Data →
           </span>
@@ -798,7 +789,7 @@ export function VisualDemoPage({
                 <span>TODAY&apos;S ENERGY COST</span>
                 <span className="flex items-center gap-1 text-[10px]">
                   <Radio className="h-3 w-3" />
-                  {isDataFlowing ? 'Live Sync' : 'Paused'}
+                  {isDataFlowing ? 'Simulated' : 'Paused'}
                 </span>
               </div>
               <div className="mt-1 flex items-baseline gap-1.5">
@@ -840,8 +831,8 @@ export function VisualDemoPage({
                 <div className="mt-0.5 text-sm font-bold text-slate-900">{bill.tierId}</div>
                 <div className="truncate text-[10px] text-slate-600">
                   {bill.nextThresholdUnits
-                    ? `${bill.unitsToNextThreshold?.toFixed(1)} u to ${bill.nextThresholdUnits}u slab`
-                    : 'Top slab (>800 u)'}
+                    ? `${bill.unitsToNextThreshold?.toFixed(1)} units left before ${bill.nextThresholdUnits}`
+                    : 'Highest rate (above 800 units)'}
                 </div>
               </div>
             </div>
@@ -889,7 +880,11 @@ export function VisualDemoPage({
                   {inlineQrUrl ? (
                     <img
                       src={inlineQrUrl}
-                      alt={`UPI QR for ₹${inlineQrInfo.amountInr.toFixed(2)}`}
+                      alt={
+                        inlineQrInfo.isLiveUpiVpa
+                          ? `UPI QR for ₹${inlineQrInfo.amountInr.toFixed(2)}`
+                          : `QR code that opens the bill page for ${activeDeviceId}`
+                      }
                       className="h-18 w-18"
                     />
                   ) : (
@@ -935,7 +930,7 @@ export function VisualDemoPage({
                       }}
                       className="cursor-pointer rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
-                      {inlineQrInfo.payable ? 'Pay Now ✓' : 'Paid ✓'}
+                      {inlineQrInfo.payable ? 'Demo payment' : 'Demo paid'}
                     </button>
                     <button
                       type="button"
@@ -951,7 +946,7 @@ export function VisualDemoPage({
               {recentPaidId && !inlineQrInfo.payable && (
                 <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-emerald-800">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                  <span>Paid ({recentPaidId}) · Live due resumes as units grow</span>
+                  <span>Demo payment {recentPaidId}. No money moved.</span>
                 </div>
               )}
             </div>

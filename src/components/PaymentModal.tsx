@@ -66,7 +66,7 @@ export function PaymentModal({
   const [lookupError, setLookupError] = useState<string | null>(null);
 
   const [showAddDevice, setShowAddDevice] = useState(false);
-  const [newDevId, setNewDevId] = useState('PWR-HYD-1004');
+  const [newDevId, setNewDevId] = useState('PWR-HYD-1011');
   const [newDevLabel, setNewDevLabel] = useState('2nd Floor Flat');
   const [newDevKwh, setNewDevKwh] = useState('75');
   const [addError, setAddError] = useState<string | null>(null);
@@ -320,7 +320,7 @@ export function PaymentModal({
                   type="text"
                   value={newDevId}
                   onChange={(e) => setNewDevId(e.target.value)}
-                  placeholder="ID e.g. PWR-HYD-1004"
+                  placeholder="ID e.g. PWR-HYD-1011"
                   className="meter-digits rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase text-slate-900"
                   required
                 />
@@ -523,8 +523,8 @@ export function PaymentModal({
                   className="w-full cursor-pointer rounded-lg bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   {qrInfo.payable
-                    ? `Pay ₹${qrInfo.amountInr.toFixed(2)} for ${resolvedDeviceId} ✓`
-                    : `${resolvedDeviceId} Balance Paid (₹0.00 Due)`}
+                    ? `Make demo payment of ₹${qrInfo.amountInr.toFixed(2)} for ${resolvedDeviceId}`
+                    : `${resolvedDeviceId} has nothing due`}
                 </button>
 
                 {lastReceipt && (
@@ -532,7 +532,8 @@ export function PaymentModal({
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
                       <div className="font-bold">
-                        Paid ₹{lastReceipt.amountInr.toFixed(2)} for {lastReceipt.deviceId}
+                        Demo payment of ₹{lastReceipt.amountInr.toFixed(2)} for{' '}
+                        {lastReceipt.deviceId}. No money moved.
                       </div>
                       <div className="meter-digits text-[10px]">Ref: {lastReceipt.id}</div>
                     </div>

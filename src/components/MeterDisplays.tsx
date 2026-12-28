@@ -78,19 +78,19 @@ export function MeterDisplays({
     >
       {/* DISPLAY 1: Consumption, Instantaneous Load & Cumulative Meter Reading */}
       <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Gauge className="h-4 w-4 text-emerald-600" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
               Display 1 · Consumption &amp; Load
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <select
               aria-label="Select active Smart Meter Device ID"
               value={activeDeviceId}
               onChange={(e) => onSwitchDevice(e.target.value)}
-              className="meter-digits cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-800 focus:border-emerald-500 focus:outline-none"
+              className="meter-digits min-w-0 cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-800 focus:border-emerald-500 focus:outline-none"
             >
               {deviceList.map((dev) => (
                 <option key={dev.deviceId} value={dev.deviceId}>
@@ -254,7 +254,7 @@ export function MeterDisplays({
                 </span>
               )}
             </div>
-            <div className="mt-0.5 flex items-center justify-between gap-1.5">
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1.5">
               <div>
                 <span
                   data-testid="display-cycle-bill"
@@ -273,7 +273,7 @@ export function MeterDisplays({
                 title="Pay by Unique Device ID (UPI / Bharat Connect QR)"
               >
                 <QrCode className="h-3 w-3" />
-                <span>{dueCycleInr >= 0.01 ? `Pay ID (₹${dueCycleInr.toFixed(0)})` : 'Paid ✓'}</span>
+                <span>{dueCycleInr >= 0.01 ? `Pay (₹${dueCycleInr.toFixed(0)})` : 'Nothing due'}</span>
               </button>
             </div>
           </div>

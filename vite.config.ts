@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import meterHandler from './api/meter.ts';
 import { runTariffVerificationCheck } from './api/tariff-check.ts';
 
 export default defineConfig({
@@ -8,8 +9,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
-      name: 'local-tariff-check-api',
+      name: 'local-api',
       configureServer(server) {
+        server.middlewares.use('/api/meter', meterHandler);
         server.middlewares.use('/api/tariff-check', async (_req, res) => {
           try {
             const payload = await runTariffVerificationCheck();
