@@ -1,4 +1,4 @@
-import type { BillCalculationResult } from '../types/tariff';
+import type { BillCalculationResult, BillingOptions } from '../types/tariff';
 import { OFFICIAL_TGSPDCL_DATASET, calculateCycleBill } from './tariffEngine';
 import type { MeterLookupResponse, PublicMeter } from './meterLookup';
 
@@ -7,16 +7,26 @@ export interface MeterBill {
   dueInr: number;
 }
 
-export function calculateMeterBill(meter: PublicMeter): MeterBill {
-  const bill = calculateCycleBill(meter.unitsThisCycle, OFFICIAL_TGSPDCL_DATASET, {
-    sanctionedLoadKw: meter.sanctionedLoadKw,
+export function meterBillingOptions(sanctionedLoadKw: number): BillingOptions {
+  return {
+    sanctionedLoadKw,
     gruhaJyothiEligible: false,
     greenTariffOptIn: false,
     fsaPerUnit: OFFICIAL_TGSPDCL_DATASET.statutoryCharges.defaultFsaPerUnit,
     includeTrueUpRecovery: false,
     trueUpMonthlyHistoricalKwh: 0,
     trueUpRatePerUnit: 0,
-  });
+  };
+}
+
+export function calculateMeterBill(
+  meter: Pick<PublicMeter, 'unitsThisCycle' | 'sanctionedLoadKw' | 'paidInr'>
+): MeterBill {
+  const bill = calculateCycleBill(
+    meter.unitsThisCycle,
+    OFFICIAL_TGSPDCL_DATASET,
+    meterBillingOptions(meter.sanctionedLoadKw)
+  );
   const dueInr = Math.max(0, Math.round((bill.totalPayableInr - meter.paidInr) * 100) / 100);
   return { bill, dueInr };
 }

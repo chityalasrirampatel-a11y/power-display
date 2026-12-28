@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ApplianceCategory,
-  DataSourceMode,
   DemoSpeedMultiplier,
-  HardwareFeedState,
   PaymentConfig,
   PaymentMethodMode,
   PaymentTargetScope,
@@ -38,7 +36,6 @@ import {
   evaluateBudgetAndTariffAlerts,
   generateApplianceInsights,
 } from '../engines/budgetEngine';
-import { validateMeterReadingPacket } from '../engines/iotAdapter';
 import {
   computeBillingCycleRange,
   getBillingCycleDayStats,
@@ -84,17 +81,6 @@ export function useMeterSimulation() {
   });
 
   const [isLeaderTab, setIsLeaderTab] = useState(true);
-  const [hardwareFeed, setHardwareFeed] = useState<HardwareFeedState>({
-    dataSourceMode: 'simulated',
-    connected: false,
-    protocol: 'mqtt',
-    endpointUrl: 'wss://broker.local:8883/meters/esp32-hyd-001',
-    deviceId: 'ESP32-HYD-LT1-001',
-    lastPacket: null,
-    lastReceivedAt: null,
-    validationError: null,
-  });
-
   const coordinatorRef = useRef<MultiTabLeaderCoordinator>(
     new MultiTabLeaderCoordinator(mode, tabIdRef.current)
   );
@@ -194,10 +180,6 @@ export function useMeterSimulation() {
 
   // 1-second authoritative simulation heartbeat
   useEffect(() => {
-    if (hardwareFeed.dataSourceMode === 'hardware_live') {
-      return;
-    }
-
     const tick = () => {
       const realNow = Date.now();
       const result = runAuthoritativeTick({
@@ -224,7 +206,7 @@ export function useMeterSimulation() {
       window.clearInterval(timer);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [mode, broadcastState, hardwareFeed.dataSourceMode]);
+  }, [mode, broadcastState]);
 
   /**
    * Helper: integrates elapsed time right up to realNow BEFORE applying a user mutation,
@@ -236,7 +218,7 @@ export function useMeterSimulation() {
       const persisted = loadPersistedState(mode) ?? stateRef.current;
 
       let upToDate = persisted;
-      if (!persisted.isPaused && hardwareFeed.dataSourceMode === 'simulated') {
+      if (!persisted.isPaused) {
         const targetSimMs =
           mode === 'realtime'
             ? realNow
@@ -256,7 +238,7 @@ export function useMeterSimulation() {
       setState(committed);
       broadcastState(committed);
     },
-    [mode, broadcastState, hardwareFeed.dataSourceMode]
+    [mode, broadcastState]
   );
 
   const switchMode = useCallback((nextMode: SimulationMode) => {
@@ -397,32 +379,6 @@ export function useMeterSimulation() {
     [applyMutation]
   );
 
-  const setDataSourceMode = useCallback((dataSourceMode: DataSourceMode) => {
-    setHardwareFeed((prev) => ({
-      ...prev,
-      dataSourceMode,
-      validationError: null,
-    }));
-  }, []);
-
-  const ingestHardwarePacket = useCallback((rawPacket: unknown) => {
-    const res = validateMeterReadingPacket(rawPacket);
-    if (!res.valid || !res.packet) {
-      setHardwareFeed((prev) => ({
-        ...prev,
-        validationError: res.errors.join(' '),
-      }));
-      return res;
-    }
-    setHardwareFeed((prev) => ({
-      ...prev,
-      lastPacket: res.packet!,
-      lastReceivedAt: new Date().toISOString(),
-      validationError: null,
-    }));
-    return res;
-  }, []);
-
   const updatePaymentConfig = useCallback(
     (patch: Partial<PaymentConfig>) => {
       applyMutation((s) => ({
@@ -506,18 +462,10 @@ export function useMeterSimulation() {
   );
 
   // Derived real-time telemetry and billing metrics
-  const isHardwareMode = hardwareFeed.dataSourceMode === 'hardware_live';
-  const hardwarePacket = isHardwareMode ? hardwareFeed.lastPacket : null;
-
-  const instantLoadW = isHardwareMode
-    ? hardwarePacket?.activePowerW ?? 0
-    : calculateInstantaneousLoadW(state.appliances);
-
-  const effectiveTodayKwh = isHardwareMode ? 0 : state.todayKwh;
-  const effectiveCycleKwh = isHardwareMode ? 0 : state.cycleKwh;
-  const effectiveCumulativeKwh = isHardwareMode
-    ? hardwarePacket?.cumulativeKwh ?? 0
-    : state.settings.initialMeterReadingKwh + state.lifetimeKwh;
+  const instantLoadW = calculateInstantaneousLoadW(state.appliances);
+  const effectiveTodayKwh = state.todayKwh;
+  const effectiveCycleKwh = state.cycleKwh;
+  const effectiveCumulativeKwh = state.settings.initialMeterReadingKwh + state.lifetimeKwh;
 
   const todayCostInfo = useMemo(
     () =>
@@ -634,9 +582,7 @@ export function useMeterSimulation() {
   );
 
   const msUntilReset = getMsUntilIstMidnight(state.simTimeMs);
-  const activeAppliancesCount = isHardwareMode
-    ? 0
-    : state.appliances.filter((a) => a.isOn).length;
+  const activeAppliancesCount = state.appliances.filter((a) => a.isOn).length;
 
   const dueCycleInr = Math.max(0, bill.totalPayableInr - (state.paidCycleInr ?? 0));
   const dueTodayInr = Math.max(
@@ -675,7 +621,6 @@ export function useMeterSimulation() {
     activeAppliancesCount,
     dueCycleInr,
     dueTodayInr,
-    hardwareFeed,
     switchMode,
     switchDevice,
     registerDevice,
@@ -690,8 +635,6 @@ export function useMeterSimulation() {
     resetSimulation,
     updateSettings,
     triggerTariffVerification,
-    setDataSourceMode,
-    ingestHardwarePacket,
     updatePaymentConfig,
     recordSimulatedPayment,
   };

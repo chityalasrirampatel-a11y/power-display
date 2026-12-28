@@ -7,12 +7,11 @@ import {
   TimerReset,
   Zap,
 } from 'lucide-react';
-import type { DataSourceMode, DemoSpeedMultiplier, SimulationMode } from '../types/meter';
+import type { DemoSpeedMultiplier, SimulationMode } from '../types/meter';
 import { formatDurationHms, formatIstClock } from '../engines/timeEngine';
 
 interface HeaderBarProps {
   mode: SimulationMode;
-  dataSourceMode: DataSourceMode;
   simTimeMs: number;
   msUntilReset: number;
   isPaused: boolean;
@@ -29,7 +28,6 @@ const DEMO_SPEEDS: DemoSpeedMultiplier[] = [1, 60, 600, 3600];
 
 export function HeaderBar({
   mode,
-  dataSourceMode,
   simTimeMs,
   msUntilReset,
   isPaused,
@@ -57,11 +55,9 @@ export function HeaderBar({
               Smart Electricity Meter
             </h1>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-              {dataSourceMode === 'hardware_live'
-                ? 'HARDWARE ADAPTER (NO DEVICE)'
-                : mode === 'demo'
-                  ? `DEMO SIM (${speedMultiplier.toLocaleString()}x)`
-                  : 'VIRTUAL SIMULATOR'}
+              {mode === 'demo'
+                ? `DEMO SIM (${speedMultiplier.toLocaleString()}x)`
+                : 'VIRTUAL SIMULATOR'}
             </span>
             <span
               className="hidden items-center gap-1 text-[11px] font-medium text-slate-500 xl:inline-flex"

@@ -1,7 +1,6 @@
 import type { BillingOptions, ManualTariffOverrides, TariffSourceStatus } from './tariff';
 
 export type SimulationMode = 'realtime' | 'demo';
-export type DataSourceMode = 'simulated' | 'hardware_live';
 export type DemoSpeedMultiplier = 1 | 60 | 600 | 3600;
 
 export type ApplianceCategory =
@@ -149,17 +148,6 @@ export interface MeterReadingPacket {
   powerFactor: number;
   cumulativeKwh: number;
   protocol?: 'rest' | 'mqtt' | 'esp32-ws';
-}
-
-export interface HardwareFeedState {
-  dataSourceMode: DataSourceMode;
-  connected: boolean;
-  protocol: 'rest' | 'mqtt';
-  endpointUrl: string;
-  deviceId: string;
-  lastPacket: MeterReadingPacket | null;
-  lastReceivedAt: string | null;
-  validationError: string | null;
 }
 
 export interface BudgetAlert {

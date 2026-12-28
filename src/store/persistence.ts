@@ -20,7 +20,6 @@ const LEADER_KEYS: Record<SimulationMode, string> = {
 };
 
 const ACTIVE_MODE_KEY = 'sem_active_mode_v1';
-const HARDWARE_FEED_KEY = 'sem_hardware_feed_v1';
 const LEASE_DURATION_MS = 3500;
 
 interface LeaderLease {
@@ -316,5 +315,3 @@ export function runAuthoritativeTick(params: {
   savePersistedState(updated, storage);
   return { integrated: true, state: updated };
 }
-
-export { HARDWARE_FEED_KEY };

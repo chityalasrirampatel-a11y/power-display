@@ -7,7 +7,7 @@ import {
   QrCode,
   ShieldAlert,
 } from 'lucide-react';
-import type { DeviceMeterRecord, HardwareFeedState } from '../types/meter';
+import type { DeviceMeterRecord } from '../types/meter';
 import type { BillCalculationResult, TariffSourceStatus } from '../types/tariff';
 
 interface MeterDisplaysProps {
@@ -29,7 +29,6 @@ interface MeterDisplaysProps {
   tariffStatusLabel: string;
   datasetVersion: string;
   financialYear: string;
-  hardwareFeed: HardwareFeedState;
   onOpenTariffPanel: () => void;
   onOpenPaymentModal: () => void;
   onSwitchDevice: (deviceId: string) => void;
@@ -54,13 +53,10 @@ export function MeterDisplays({
   tariffStatusLabel,
   datasetVersion,
   financialYear,
-  hardwareFeed,
   onOpenTariffPanel,
   onOpenPaymentModal,
   onSwitchDevice,
 }: MeterDisplaysProps) {
-  const isHardwareNoStream =
-    hardwareFeed.dataSourceMode === 'hardware_live' && !hardwareFeed.lastPacket;
   const loadPct = Math.min(999, (instantLoadW / (Math.max(0.5, sanctionedLoadKw) * 1000)) * 100);
   const overload = instantLoadW > sanctionedLoadKw * 1000;
 
@@ -101,20 +97,14 @@ export function MeterDisplays({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isHardwareNoStream
+                  isPaused
                     ? 'bg-amber-500'
-                    : isPaused
-                      ? 'bg-amber-500'
-                      : instantLoadW > 0
-                        ? 'animate-meter-pulse bg-emerald-500'
-                        : 'bg-slate-400'
+                    : instantLoadW > 0
+                      ? 'animate-meter-pulse bg-emerald-500'
+                      : 'bg-slate-400'
                 }`}
               />
-              {isHardwareNoStream
-                ? 'No Hardware Stream'
-                : isPaused
-                  ? 'Paused'
-                  : `${activeAppliancesCount}/${totalAppliancesCount} Active`}
+              {isPaused ? 'Paused' : `${activeAppliancesCount}/${totalAppliancesCount} Active`}
             </span>
           </div>
         </div>

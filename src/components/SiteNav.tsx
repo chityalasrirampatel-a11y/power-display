@@ -1,16 +1,18 @@
 import { Zap } from 'lucide-react';
 
-export type PageView = 'pay' | 'visual_demo' | 'dashboard';
+export type PageView = 'pay' | 'real_meter' | 'visual_demo' | 'dashboard';
 
 export const PAGE_HASH: Record<PageView, string> = {
   pay: '#pay',
+  real_meter: '#meter',
   visual_demo: '#demo',
   dashboard: '#dashboard',
 };
 
 const LINKS: Array<{ view: PageView; label: string }> = [
   { view: 'pay', label: 'Pay bill' },
-  { view: 'visual_demo', label: 'Live meter' },
+  { view: 'real_meter', label: 'Real meter' },
+  { view: 'visual_demo', label: 'Simulator' },
   { view: 'dashboard', label: 'Dashboard' },
 ];
 
@@ -30,7 +32,7 @@ export function SiteNav({ current }: { current: PageView }) {
               key={view}
               href={PAGE_HASH[view]}
               aria-current={current === view ? 'page' : undefined}
-              className={`flex items-center border-b-2 px-2 text-[15px] font-semibold ${
+              className={`flex items-center border-b-2 px-1.5 text-sm font-semibold whitespace-nowrap sm:px-2 sm:text-[15px] ${
                 current === view
                   ? 'border-emerald-600 text-pine-900'
                   : 'border-transparent text-slate-600 hover:text-pine-900'
