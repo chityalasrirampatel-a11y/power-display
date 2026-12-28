@@ -10,7 +10,12 @@ An interactive virtual smart electricity meter and real-time INR billing estimat
 
 ## Core Architecture
 
-- **Visual Concept Demo View (`src/components/VisualDemoPage.tsx`, default `#demo` view):**
+- **Pay Bill by Meter Number (`src/components/pay/`, default `#pay` view):**
+  - Every meter has its own number, such as `PWR-HYD-1002`. Typing it, or scanning the meter's QR code (`#pay/PWR-HYD-1002`), opens that home's bill only.
+  - `GET /api/meter?number=...` returns the meter's units, billing dates and a masked owner name. It leaves out live watts and daily use, because they show when a home is empty. The page works out the bill with the same tariff engine as the rest of the site.
+  - Without a database it serves the ten made-up homes in `src/data/sampleHomes.ts`. To store real meters, create a Postgres database, run `db/schema.sql` on it and set `DATABASE_URL`.
+  - Payment is a demo: no money moves and no bill is marked as paid.
+- **Visual Concept Demo View (`src/components/VisualDemoPage.tsx`, `#demo` view):**
   - Presentation-ready 3-stage wired schematic connecting all 10 home appliances on the left ➔ realistic digital Smart Energy Meter in the center (`kWh` units LCD, live `W` / `A` / `230V`, blinking `IMP` calibration LED, terminal block) ➔ connected Total Cost Display on the right (`₹` today cost, monthly estimate, active tariff slab) with animated power & data pulses flowing along the wires.
   - Switch smoothly between the Visual Concept Demo and Full Dashboard via the top header button (`#demo` / `#dashboard`).
 - **Single-Screen Responsive Dashboard (`src/App.tsx`):**
@@ -62,7 +67,7 @@ The repository includes `vercel.json` and `api/tariff-check.ts`:
 - Build Command: `npm run build`
 - Output Directory: `dist`
 - Serverless Function: `/api/tariff-check` executes `api/tariff-check.ts`.
-- No paid API keys or environment variables are required.
+- No environment variables are required. `DATABASE_URL` (Postgres, for example Neon) is optional and turns on stored meters.
 
 ---
 

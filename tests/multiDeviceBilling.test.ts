@@ -78,17 +78,17 @@ describe('deviceRegistry — unique multi-device ID lookup & direct device billi
     expect(dup.ok).toBe(false);
 
     const added = registerNewDevice(state, {
-      deviceId: 'pwr-hyd-1004',
+      deviceId: 'pwr-hyd-1011',
       label: 'Rooftop EV Charger',
       initialCycleKwh: 40,
     });
     expect(added.ok).toBe(true);
 
-    const switched = switchActiveDevice(added.state, 'PWR-HYD-1004');
-    expect(switched.activeDeviceId).toBe('PWR-HYD-1004');
+    const switched = switchActiveDevice(added.state, 'PWR-HYD-1011');
+    expect(switched.activeDeviceId).toBe('PWR-HYD-1011');
     expect(switched.cycleKwh).toBeCloseTo(40, 6);
 
-    const snap = lookupDeviceBill(switched, 'PWR-HYD-1004', OFFICIAL_TGSPDCL_DATASET)!;
+    const snap = lookupDeviceBill(switched, 'PWR-HYD-1011', OFFICIAL_TGSPDCL_DATASET)!;
     expect(snap.isActiveOnMeter).toBe(true);
     expect(snap.bill.units).toBeCloseTo(40, 6);
   });

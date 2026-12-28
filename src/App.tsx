@@ -5,51 +5,57 @@ import { ConfirmationDialog } from './components/ConfirmationDialog';
 import { HeaderBar } from './components/HeaderBar';
 import { MeterDisplays } from './components/MeterDisplays';
 import { PaymentModal } from './components/PaymentModal';
+import { SiteNav, type PageView } from './components/SiteNav';
 import { SettingsDialog } from './components/SettingsDialog';
 import { VisualDemoPage } from './components/VisualDemoPage';
+import { PayPage } from './components/pay/PayPage';
 import { BillingArchiveTab } from './components/panels/BillingArchiveTab';
 import { BudgetsTab } from './components/panels/BudgetsTab';
 import { ExpandableDrawer } from './components/panels/ExpandableDrawer';
 import { IotReadinessTab } from './components/panels/IotReadinessTab';
 import { ReportsTab } from './components/panels/ReportsTab';
 import { TariffTab } from './components/panels/TariffTab';
+import { meterIdFromHash } from './engines/meterBill';
 import { useMeterSimulation } from './store/useMeterSimulation';
 
 const AnalyticsTab = lazy(() =>
   import('./components/panels/AnalyticsTab').then((m) => ({ default: m.AnalyticsTab }))
 );
 
-type PageView = 'visual_demo' | 'dashboard';
-
-function getInitialView(): PageView {
-  if (typeof window !== 'undefined' && window.location.hash === '#dashboard') {
-    return 'dashboard';
-  }
-  return 'visual_demo';
+function viewFromHash(hash: string): PageView {
+  if (hash === '#demo') return 'visual_demo';
+  if (hash === '#dashboard') return 'dashboard';
+  return 'pay';
 }
 
 export function App() {
-  const meter = useMeterSimulation();
-  const [pageView, setPageView] = useState<PageView>(getInitialView);
-  const [activeDrawer, setActiveDrawer] = useState<DrawerTab | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [resetDialogOpen, setResetDialogOpen] = useState(false);
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [hash, setHash] = useState(window.location.hash);
 
   useEffect(() => {
-    const onHash = () => {
-      setPageView(window.location.hash === '#dashboard' ? 'dashboard' : 'visual_demo');
-    };
+    const onHash = () => setHash(window.location.hash);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const switchView = (next: PageView) => {
-    setPageView(next);
-    if (typeof window !== 'undefined') {
-      window.location.hash = next === 'dashboard' ? '#dashboard' : '#demo';
-    }
-  };
+  const view = viewFromHash(hash);
+  return (
+    <>
+      <SiteNav current={view} />
+      {view === 'pay' ? (
+        <PayPage meterId={meterIdFromHash(hash)} />
+      ) : (
+        <MeterWorkspace pageView={view} />
+      )}
+    </>
+  );
+}
+
+function MeterWorkspace({ pageView }: { pageView: 'visual_demo' | 'dashboard' }) {
+  const meter = useMeterSimulation();
+  const [activeDrawer, setActiveDrawer] = useState<DrawerTab | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
 
   const handleDrawerToggle = (tab: DrawerTab) => {
     setActiveDrawer((prev) => (prev === tab ? null : tab));
@@ -122,7 +128,6 @@ export function App() {
           onSetDemoSpeed={meter.setDemoSpeed}
           onTogglePause={meter.togglePause}
           onRequestReset={() => setResetDialogOpen(true)}
-          onOpenDashboard={() => switchView('dashboard')}
           onOpenPaymentModal={() => setPaymentModalOpen(true)}
           onRecordPayment={meter.recordSimulatedPayment}
         />
@@ -133,7 +138,7 @@ export function App() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-[1500px] flex-col gap-3 p-2.5 sm:p-3.5 lg:h-screen lg:overflow-hidden">
+    <main className="mx-auto flex max-w-[1500px] flex-col gap-3 p-2.5 sm:p-3.5 lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
       {/* Compact Header & Simulation Controls */}
       <HeaderBar
         mode={meter.mode}
@@ -148,7 +153,6 @@ export function App() {
         onSetDemoSpeed={meter.setDemoSpeed}
         onRequestReset={() => setResetDialogOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
-        onOpenVisualDemo={() => switchView('visual_demo')}
       />
 
       {/* Primary Display 1 & Display 2 */}
